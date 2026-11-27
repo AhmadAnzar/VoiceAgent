@@ -40,7 +40,7 @@
       },
       "parameters": {
         "descriptionType": "manual",
-        "toolDescription": "Find up to 3 free appointment slots for the clinic. Use it whenever the caller asks about availability or wants to book or move an appointment. Returns doctor_id, doctor_name, specialty, starts_at (ISO, pass this exact value to book_appointment) and spoken (how to say the time).",
+        "toolDescription": "Find up to 3 free appointment slots, earliest first, at or after date_from. It never returns more than 3, so when the caller names a specific time, search a narrow window that starts at that time (for example 10:00 to 12:00), not the whole day. Use it whenever the caller asks about availability or wants to book or move an appointment. Returns doctor_id, doctor_name, specialty, starts_at (ISO, pass this exact value to book_appointment) and spoken (how to say the time).",
         "resource": "database",
         "operation": "executeQuery",
         "query": "SELECT doctor_id, doctor_name, specialty, to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') || '+05:30' AS starts_at, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM find_slots(NULLIF($1::int, 0), $2::timestamptz, $3::timestamptz, 3)",
