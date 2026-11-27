@@ -6,3 +6,4 @@ voice_eval.log
 recordings/
 eval-runs/
 *.log
+dashboard/test_fixture.json
