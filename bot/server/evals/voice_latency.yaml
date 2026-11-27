@@ -1,0 +1,40 @@
+# Audio-mode scenarios used to measure voice-to-voice latency on the real speech path
+# (Groq Whisper -> LLM -> Orpheus). The caller is synthetic (local Kokoro), so these numbers
+# exclude browser and network effects; see README for how they are reported.
+name: voice_latency
+user:
+  modality: audio
+  speech: { service: kokoro, voice: af_heart }
+judge:
+  modality: audio
+  transcription: { service: moonshine }
+scenarios:
+  - name: plain_reply_without_tools
+    turns:
+      - expect:
+          - event: response
+            within_ms: 90000
+      - user: "Hello, can you hear me okay?"
+        expect:
+          - event: response
+            within_ms: 60000
+
+  - name: docs_question_with_tool
+    turns:
+      - expect:
+          - event: response
+            within_ms: 90000
+      - user: "What are your opening hours on Saturday?"
+        expect:
+          - event: response
+            within_ms: 60000
+
+  - name: availability_question_with_tool
+    turns:
+      - expect:
+          - event: response
+            within_ms: 90000
+      - user: "Is Dr. Rao free on Monday morning?"
+        expect:
+          - event: response
+            within_ms: 60000
