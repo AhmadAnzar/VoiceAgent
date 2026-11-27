@@ -1,0 +1,383 @@
+{
+  "id": "clinic-docs-sync",
+  "name": "Google Docs Sync",
+  "nodes": [
+    {
+      "id": "sync-schedule",
+      "name": "Every 15 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -120
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sync-webhook",
+      "name": "Sync Now Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        120
+      ],
+      "webhookId": "sync-docs",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ingest-header",
+          "name": "Ingest header token"
+        }
+      },
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sync-docs",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "load-sources",
+      "name": "Load Sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        280,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT id, export_url FROM doc_sources WHERE enabled ORDER BY id",
+        "options": {}
+      }
+    },
+    {
+      "id": "fetch-doc",
+      "name": "Fetch Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.export_url }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "check-changed",
+      "name": "Check Changed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        800,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS filename, $2::text AS text, md5($2::text) AS hash, (left(ltrim($2::text), 1) <> '<' AND length($2::text) > 20 AND NOT EXISTS (SELECT 1 FROM doc_chunks WHERE metadata->>'filename' = $1::text AND metadata->>'source_hash' = md5($2::text))) AS changed",
+        "options": {
+          "queryReplacement": "={{ [ 'source-' + $('Load Sources').item.json.id, $json.data || '' ] }}"
+        }
+      }
+    },
+    {
+      "id": "only-changed",
+      "name": "Only Changed",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1060,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "changed-true",
+              "leftValue": "={{ $json.changed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "replace-old",
+      "name": "Replace Old Chunks",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "WITH d AS (DELETE FROM doc_chunks WHERE metadata->>'filename' = $1::text RETURNING 1) SELECT $2::text AS text, $1::text AS filename, $3::text AS hash",
+        "options": {
+          "queryReplacement": "={{ [ $json.filename, $json.text, $json.hash ] }}"
+        }
+      }
+    },
+    {
+      "id": "index-chunks",
+      "name": "Index Chunks",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.4,
+      "position": [
+        1580,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "mode": "insert",
+        "tableName": "doc_chunks",
+        "embeddingBatchSize": 50,
+        "options": {
+          "skipInitializationCheck": true
+        }
+      }
+    },
+    {
+      "id": "ollama-emb",
+      "name": "Ollama Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        260
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "ollama-local",
+          "name": "Local Ollama"
+        }
+      },
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      }
+    },
+    {
+      "id": "doc-loader",
+      "name": "Document Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1740,
+        260
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "filename",
+                "value": "={{ $json.filename }}"
+              },
+              {
+                "name": "source_hash",
+                "value": "={{ $json.hash }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "splitter",
+      "name": "Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1740,
+        460
+      ],
+      "parameters": {
+        "chunkSize": 600,
+        "chunkOverlap": 80
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Load Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Now Webhook": {
+      "main": [
+        [
+          {
+            "node": "Load Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Sources": {
+      "main": [
+        [
+          {
+            "node": "Fetch Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Doc": {
+      "main": [
+        [
+          {
+            "node": "Check Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Changed": {
+      "main": [
+        [
+          {
+            "node": "Only Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Changed": {
+      "main": [
+        [
+          {
+            "node": "Replace Old Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Old Chunks": {
+      "main": [
+        [
+          {
+            "node": "Index Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Index Chunks",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Index Chunks",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Document Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}
