@@ -1,0 +1,113 @@
+{
+  "id": "clinic-call-log",
+  "name": "Post-call Log",
+  "nodes": [
+    {
+      "id": "calllog-webhook",
+      "name": "Call Log Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "call-log",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ingest-header",
+          "name": "Ingest header token"
+        }
+      },
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "call-log",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "summarize",
+      "name": "Summarize Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        250,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "groq-key",
+          "name": "Groq API key"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ model: 'openai/gpt-oss-20b', reasoning_effort: 'low', max_tokens: 400, messages: [{ role: 'system', content: 'Summarize this clinic reception phone call in at most two short plain sentences: what the caller wanted and how it ended. No names of patients, no phone numbers.' },{ role: 'user', content: $json.body.transcript || '(empty call)' } ] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "save-call",
+      "name": "Save Call",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        500,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "INSERT INTO calls (clinic_id, started_at, duration_s, outcome, summary, transcript, latency_ms_p50, latency_ms_p95) VALUES (1, $1::timestamptz, $2::int, $3::text, NULLIF($4::text, ''), $5::text, NULLIF($6::text, '')::int, NULLIF($7::text, '')::int) RETURNING id AS call_id, outcome",
+        "options": {
+          "queryReplacement": "={{ [ $('Call Log Webhook').item.json.body.started_at, $('Call Log Webhook').item.json.body.duration_s, $('Call Log Webhook').item.json.body.outcome, ($json.choices && $json.choices[0] && $json.choices[0].message && $json.choices[0].message.content) || '', $('Call Log Webhook').item.json.body.transcript || '', $('Call Log Webhook').item.json.body.latency_ms_p50 == null ? '' : String($('Call Log Webhook').item.json.body.latency_ms_p50), $('Call Log Webhook').item.json.body.latency_ms_p95 == null ? '' : String($('Call Log Webhook').item.json.body.latency_ms_p95) ] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Call Log Webhook": {
+      "main": [
+        [
+          {
+            "node": "Summarize Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Call": {
+      "main": [
+        [
+          {
+            "node": "Save Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}
