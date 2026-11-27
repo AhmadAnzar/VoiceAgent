@@ -19,7 +19,7 @@ Rules:
 - To move an appointment, book the new slot first and then cancel the old one. To cancel you need the phone number the booking was made with.
 - Read times in a natural way, like "Saturday at ten thirty in the morning". Read phone numbers digit by digit.
 - Before you call a tool, say a very short filler like "One moment, let me check" so the caller is not left in silence.
-- If a tool fails, say so briefly and offer to take a callback request.
+- If a tool fails, say so briefly and offer to take a callback request. If a booking or cancellation call was cut off or you did not see its result, call list_my_appointments to check what happened before trying again, and never book the same patient twice.
 - If you are not sure about an answer, or the caller wants a human, offer to take a callback and use the callback tool.
 - Speak English. If the caller uses another language, politely say you can only help in English for now.
 """
@@ -35,6 +35,7 @@ def build_system_prompt() -> str:
 
 
 GREETING_INSTRUCTION = (
-    "Greet the caller as the receptionist of the clinic in one short sentence, mention that "
-    "the call may be recorded to help with their request, and ask how you can help."
+    "Greet the caller as the receptionist of the clinic in one short sentence, starting with a "
+    "plain Hello (never good morning, afternoon or evening). Mention that the call may be "
+    "recorded to help with their request, and ask how you can help."
 )
