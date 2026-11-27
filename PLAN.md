@@ -9,11 +9,25 @@ Goal: a demoable AI voice receptionist for one clinic. A browser voice call book
 | Hosting | Everything local (Docker + `uv`), exposed through a Cloudflare/ngrok tunnel. No Azure this weekend. |
 | Transport | Pipecat SmallWebRTC (the quickstart default). The tunnel handles remote access. |
 | Languages | English only. Hindi/Kannada are a stretch goal. |
-| UI | No custom dashboard. Use the Neon table view, Telegram alerts and the n8n editor. |
-| Data | Neon Postgres + pgvector, with 768-dim embeddings. |
+| UI | No custom dashboard. Use the database table view, Telegram alerts and the n8n editor. |
+| Data | Postgres + pgvector (local Docker for now; Neon later is only a connection string), 768-dim embeddings from local Ollama `nomic-embed-text`. |
 | Tenancy | Single hardcoded clinic. Keep a `clinic_id` column so multi-tenant is possible later. |
 | Voice stack | Dev: Groq Whisper (STT), Groq LLM, Groq Orpheus (TTS), English only. Demo/Indic: Sarvam STT+TTS. Switch with `VOICE_PROVIDER=groq|sarvam` in `bot/server/.env`. |
 | Tools | n8n MCP Server Trigger, called from Pipecat's `MCPClient` |
+| Knowledge base | PDF upload webhook, plus link-shared Google Docs polled every 15 min (no OAuth). |
+
+## Status (as built)
+
+Built and tested without a live voice call:
+- Voice bot on Groq (Whisper, LLM, Orpheus) with a Sarvam switch; emergency guardrail before the LLM.
+- Six MCP tools in n8n (find slots, book, list, cancel, callback, docs search); booking rules and the double-booking guarantee live in Postgres.
+- Knowledge base from PDF upload and from link-shared Google Docs (re-indexed only when changed).
+- Post-call log with a Groq summary, outcome and voice-to-voice latency percentiles.
+- Telegram alerts for bookings, cancellations, callbacks and emergency calls (database triggers).
+- Tests: SQL logic, guardrail, call log, 10 text-mode conversation evals and audio-mode evals; CI on GitHub Actions.
+
+Not done: a real browser voice call by a human, the Loom and n8n screenshot, dashboard, Hindi/Kannada,
+deployment, multi-clinic. See README "Known limits".
 
 ## Scope
 
@@ -23,7 +37,7 @@ Goal: a demoable AI voice receptionist for one clinic. A browser voice call book
 - `search_clinic_docs`, answering from an uploaded PDF and saying "I'm not sure" when the answer isn't there.
 - `request_callback`.
 - Deterministic emergency guardrail.
-- Telegram alerts to the clinic for bookings, callbacks and emergencies.
+- Telegram alerts to the clinic for bookings, cancellations, callbacks and emergencies.
 - Call log with per-call latency.
 - Ten or so eval scenarios.
 - README, latency numbers and a Loom.
@@ -34,7 +48,7 @@ Goal: a demoable AI voice receptionist for one clinic. A browser voice call book
 - Patient Telegram reminders.
 - Returning-patient lookup.
 - Nightly digest and FAQ suggestions.
-- Drive sync.
+- Drive folder watching with OAuth (link-shared Google Docs polling is built instead).
 - Azure deployment.
 - Phone line.
 
