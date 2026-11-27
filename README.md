@@ -93,7 +93,10 @@ Measured numbers will be added here once there are real calls to measure.
 - Interrupting the bot while a booking call is in flight cancels the call on the bot side even if
   the database write already happened. The prompt tells the model to check
   `list_my_appointments` before retrying.
-- Telegram alerts, the owner dashboard, Hindi/Kannada and multi-clinic tenancy are not built yet.
+- Groq's free tier allows 8,000 tokens per minute per model. Each bot request carries about 870
+  tokens of fixed prompt and tool text, so rapid back-to-back requests (evals, or a tool turn
+  followed by a fast reply) can be held for up to ~10 seconds. A paid Groq key removes the limit.
+- The owner dashboard, Hindi/Kannada and multi-clinic tenancy are not built yet.
 - Health data: this is a demo with synthetic patients. Review the speech and LLM providers' data
   policies and India's DPDP Act before any real use.
 
