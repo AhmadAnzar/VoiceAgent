@@ -38,7 +38,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
-from pipecat.runner.types import EvalRunnerArguments, RunnerArguments
+from pipecat.runner.types import RunnerArguments, SmallWebRTCRunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.groq.llm import GroqLLMService
 from pipecat.services.groq.stt import GroqSTTService
@@ -207,8 +207,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(transport, client):
         logger.info("Client disconnected")
-        # Headless eval sessions are not real calls, so they are not logged.
-        if not isinstance(runner_args, EvalRunnerArguments):
+        # Only genuine browser calls are logged. Headless eval sessions arrive as WebSocket
+        # sessions and are not real calls.
+        if isinstance(runner_args, SmallWebRTCRunnerArguments):
             await recorder.send(recorder.build_payload(context.get_messages()))
         await runner.cancel()
 
