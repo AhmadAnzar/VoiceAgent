@@ -1,3 +1,4 @@
 .docs
 # local run logs
 bot_run.log
+__pycache__/
