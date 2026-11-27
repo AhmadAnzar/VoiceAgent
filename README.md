@@ -79,7 +79,33 @@ The evals drive the real bot, tools and database. Remove test rows afterwards wi
 ## Latency
 
 Each call records the time from the caller finishing a sentence to the bot starting to speak
-(`UserBotLatencyObserver`), and stores p50 and p95 per call:
+(`UserBotLatencyObserver`) and stores p50 and p95 per call; `scripts/latency_report.py bot_run.log`
+summarises any bot log. The bot also logs a per-turn breakdown (endpointing, transcription, LLM,
+tool, speech synthesis).
+
+Measured with the headless audio evals (`evals/voice_latency.yaml`): a synthetic caller (local
+Kokoro voice) speaks to the real bot over the real speech path, on a laptop, in Bengaluru. Samples
+are small (n shown), so treat these as indicative, not benchmarks. A human call over a real
+browser and network will differ.
+
+| Voice stack (LLM) | Plain reply | Tool turn: first audio | Tool turn: real answer |
+|---|---|---|---|
+| Groq Whisper + Groq Orpheus (gpt-oss-120b) | 1.6 s median, 1.7 s p95 (n=4) | n/a | 2.6 s median, 3.1 s p95 (n=8) |
+| Groq Whisper + local Kokoro (gpt-oss-120b) | about 3.1 s (n=3) | n/a | about 3.1 s (n=2) |
+| Sarvam streaming STT + TTS (gpt-oss-20b) | 0.9 s median, 1.0 s p95 (n=2); 1.3 s in a third sample | 1.0 s median, 1.1 s p95 (n=4) | 1.8 s median, 1.9 s p95 (n=5) |
+
+What the breakdown showed:
+- Speech synthesis was the largest cost with Groq Orpheus (0.7 to 2.5 s per sentence, growing with
+  sentence length) because it returns a whole sentence at once. Sarvam streams the audio and starts
+  in 0.2 to 0.5 s.
+- n8n is not the bottleneck: tool handlers took 0.05 to 0.12 s.
+- Each tool turn needs two LLM calls (decide, then answer), 0.3 to 0.5 s each.
+- Tool turns start with a short spoken filler line ("One moment."), sent as soon as the tool call
+  starts. That brings first audio to about 1 s, but the real answer still follows about 0.8 s later.
+  Set `TOOL_FILLER=off` to measure the true answer latency.
+
+Switch stacks in `bot/server/.env` (it overrides shell variables): `VOICE_PROVIDER=groq|sarvam`, or
+per stage `STT_PROVIDER` and `TTS_PROVIDER` (`groq`, `sarvam`; TTS also `kokoro`), and `GROQ_MODEL`.
 
 ```sql
 SELECT count(*) AS calls,
@@ -88,16 +114,18 @@ SELECT count(*) AS calls,
 FROM calls WHERE latency_ms_p50 IS NOT NULL;
 ```
 
-Measured numbers will be added here once there are real calls to measure.
-
 ## Known limits
 
 - Interrupting the bot while a booking call is in flight cancels the call on the bot side even if
   the database write already happened. The prompt tells the model to check
   `list_my_appointments` before retrying.
-- Groq's free tier allows 8,000 tokens per minute per model. Each bot request carries about 870
-  tokens of fixed prompt and tool text, so rapid back-to-back requests (evals, or a tool turn
-  followed by a fast reply) can be held for up to ~10 seconds. A paid Groq key removes the limit.
+- Groq's free tier has hard limits that heavy testing reaches quickly (measured on this account):
+  - LLM `gpt-oss-120b` / `gpt-oss-20b`: 8,000 tokens per minute, 1,000 requests per day and
+    200,000 tokens per day, per model. One full text eval run costs roughly 60,000 tokens.
+    Each bot request carries about 870 tokens of fixed prompt and tool text.
+  - Text-to-speech `orpheus-v1-english`: only 100 requests and 3,600 tokens per day, so a handful
+    of short calls. Use Sarvam (or a paid Groq key) for demos and the recording.
+  When a limit is hit the bot goes quiet or stalls for seconds; the logs show `429` errors.
 - The owner dashboard, Hindi/Kannada and multi-clinic tenancy are not built yet.
 - Health data: this is a demo with synthetic patients. Review the speech and LLM providers' data
   policies and India's DPDP Act before any real use.
