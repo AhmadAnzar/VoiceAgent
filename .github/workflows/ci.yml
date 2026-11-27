@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: clinic
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: clinic
+          TZ: Asia/Kolkata
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U clinic -d clinic"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://clinic:ci-password@localhost:5432/clinic
+      PGPASSWORD: ci-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Load schema, seed data and triggers
+        run: |
+          for f in db/001_schema.sql db/002_seed.sql db/003_notifications.sql; do
+            psql -h localhost -U clinic -d clinic -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Install bot dependencies
+        working-directory: bot/server
+        run: uv sync
+
+      - name: Lint
+        working-directory: bot/server
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Unit and SQL tests
+        working-directory: bot/server
+        run: uv run --with pytest --with "psycopg[binary]" pytest ../../tests -v
