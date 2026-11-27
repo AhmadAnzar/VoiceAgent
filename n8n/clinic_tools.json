@@ -40,12 +40,12 @@
       },
       "parameters": {
         "descriptionType": "manual",
-        "toolDescription": "Find up to 3 free appointment slots, earliest first, at or after date_from. It never returns more than 3, so when the caller names a specific time, search a narrow window that starts at that time (for example 10:00 to 12:00), not the whole day. Use it whenever the caller asks about availability or wants to book or move an appointment. Returns doctor_id, doctor_name, specialty, starts_at (ISO, pass this exact value to book_appointment) and spoken (how to say the time).",
+        "toolDescription": "Up to 3 free slots, earliest first, from date_from. When the caller names a time, search a narrow window starting then. Returns doctor_id, doctor_name, starts_at (pass it exactly to book_appointment) and spoken.",
         "resource": "database",
         "operation": "executeQuery",
         "query": "SELECT doctor_id, doctor_name, specialty, to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') || '+05:30' AS starts_at, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM find_slots(NULLIF($1::int, 0), $2::timestamptz, $3::timestamptz, 3)",
         "options": {
-          "queryReplacement": "={{ [$fromAI('doctor_id', 'Doctor id: 1 is Dr. Meera Rao the general physician, 2 is Dr. Arjun Shetty the dentist. Use 0 for any doctor.', 'number', 0), $fromAI('date_from', 'Start of the search window as ISO 8601 with the +05:30 offset, e.g. 2026-11-28T12:00:00+05:30', 'string'), $fromAI('date_to', 'End of the search window as ISO 8601 with the +05:30 offset, e.g. 2026-11-28T18:00:00+05:30', 'string')] }}"
+          "queryReplacement": "={{ [$fromAI('doctor_id', '1 Dr. Meera Rao (general physician), 2 Dr. Arjun Shetty (dentist), 0 any', 'number', 0), $fromAI('date_from', 'ISO 8601 start, +05:30 offset', 'string'), $fromAI('date_to', 'ISO 8601 end, +05:30 offset', 'string')] }}"
         }
       }
     },
@@ -66,12 +66,12 @@
       },
       "parameters": {
         "descriptionType": "manual",
-        "toolDescription": "Book an appointment. Only call it after the caller has clearly confirmed the doctor, date, time and name. starts_at must be exactly a starts_at value returned by find_slots. Fails with a clear message if the slot is gone or the phone number is invalid.",
+        "toolDescription": "Book a slot after the caller has confirmed doctor, time and name. starts_at must be a value returned by find_slots.",
         "resource": "database",
         "operation": "executeQuery",
         "query": "SELECT id AS appointment_id, doctor_id, patient_name, phone, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM book_appointment($1::int, $2::timestamptz, $3::text, $4::text)",
         "options": {
-          "queryReplacement": "={{ [$fromAI('doctor_id', 'The doctor_id from the chosen slot', 'number'), $fromAI('starts_at', 'The starts_at value of the chosen slot, exactly as returned by find_slots', 'string'), $fromAI('patient_name', 'Full name of the patient', 'string'), $fromAI('phone', 'The patient 10 digit mobile number, digits only', 'string')] }}"
+          "queryReplacement": "={{ [$fromAI('doctor_id', 'doctor_id of the chosen slot', 'number'), $fromAI('starts_at', 'starts_at of the chosen slot, exactly as returned', 'string'), $fromAI('patient_name', 'Patient full name', 'string'), $fromAI('phone', '10 digit mobile number', 'string')] }}"
         }
       }
     },
@@ -92,12 +92,12 @@
       },
       "parameters": {
         "descriptionType": "manual",
-        "toolDescription": "List a patient's upcoming booked appointments by phone number. Use it to find the appointment_id before cancelling or moving an appointment.",
+        "toolDescription": "A patient's upcoming bookings by phone number. Use it to get the appointment_id before cancelling.",
         "resource": "database",
         "operation": "executeQuery",
         "query": "SELECT id AS appointment_id, doctor_name, patient_name, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM upcoming_for_phone($1::text)",
         "options": {
-          "queryReplacement": "={{ [$fromAI('phone', 'The 10 digit mobile number the booking was made with, digits only', 'string')] }}"
+          "queryReplacement": "={{ [$fromAI('phone', '10 digit mobile number of the booking', 'string')] }}"
         }
       }
     },
@@ -118,12 +118,12 @@
       },
       "parameters": {
         "descriptionType": "manual",
-        "toolDescription": "Cancel an upcoming appointment. Needs the appointment_id from list_my_appointments and the phone number the booking was made with. Only call it after the caller has confirmed they want to cancel.",
+        "toolDescription": "Cancel an upcoming appointment after the caller confirms. Needs the appointment_id and the booking's phone number.",
         "resource": "database",
         "operation": "executeQuery",
         "query": "SELECT id AS appointment_id, status FROM cancel_appointment($1::int, $2::text)",
         "options": {
-          "queryReplacement": "={{ [$fromAI('appointment_id', 'The appointment_id to cancel', 'number'), $fromAI('phone', 'The 10 digit mobile number the booking was made with, digits only', 'string')] }}"
+          "queryReplacement": "={{ [$fromAI('appointment_id', 'The appointment_id to cancel', 'number'), $fromAI('phone', '10 digit mobile number of the booking', 'string')] }}"
         }
       }
     },
@@ -144,12 +144,12 @@
       },
       "parameters": {
         "descriptionType": "manual",
-        "toolDescription": "Record a callback request when you cannot help, are unsure of an answer, or the caller wants a human. The clinic staff will call back.",
+        "toolDescription": "Record a callback request when you cannot help or the caller wants a human.",
         "resource": "database",
         "operation": "executeQuery",
         "query": "INSERT INTO callbacks (clinic_id, name, phone, reason) VALUES (1, NULLIF($1::text, ''), NULLIF($2::text, ''), $3::text) RETURNING id AS callback_id",
         "options": {
-          "queryReplacement": "={{ [$fromAI('name', 'Caller name, or an empty string if unknown', 'string', ''), $fromAI('phone', 'Caller 10 digit mobile number, or an empty string if unknown', 'string', ''), $fromAI('reason', 'Short reason for the callback request', 'string')] }}"
+          "queryReplacement": "={{ [$fromAI('name', 'Caller name or empty', 'string', ''), $fromAI('phone', '10 digit mobile number or empty', 'string', ''), $fromAI('reason', 'Short reason', 'string')] }}"
         }
       }
     },
@@ -170,7 +170,7 @@
       },
       "parameters": {
         "mode": "retrieve-as-tool",
-        "toolDescription": "Search the clinic's own documents (opening hours, fees, doctors, procedures, insurance, policies, directions). Use it for ANY question about the clinic that is not about appointment availability. Pass the caller's question as a short search query. Answer only from the returned text; if nothing relevant comes back, say you are not sure and offer a callback.",
+        "toolDescription": "Search the clinic's documents (hours, fees, doctors, procedures, insurance, policies, directions). Use it for any clinic question except slot availability. Answer only from the result; if nothing relevant comes back, say you are not sure and offer a callback.",
         "tableName": "doc_chunks",
         "topK": 4,
         "includeDocumentMetadata": false,
