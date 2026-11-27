@@ -1,0 +1,70 @@
+{
+  "id": "clinic-alerts",
+  "name": "Clinic Alerts",
+  "nodes": [
+    {
+      "id": "pg-trigger",
+      "name": "Clinic Events",
+      "type": "n8n-nodes-base.postgresTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "triggerMode": "listenTrigger",
+        "channelName": "clinic_events",
+        "options": {}
+      }
+    },
+    {
+      "id": "tg-send",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        300,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-bot",
+          "name": "Clinic alert bot"
+        }
+      },
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ (typeof $json.payload === 'string' ? JSON.parse($json.payload) : $json.payload).chat_id }}",
+        "text": "={{ (typeof $json.payload === 'string' ? JSON.parse($json.payload) : $json.payload).text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Clinic Events": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}
