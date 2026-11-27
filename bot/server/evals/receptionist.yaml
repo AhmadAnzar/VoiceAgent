@@ -68,3 +68,7 @@ scenarios:
             within_ms: 30000
             calls:
               - name: book_appointment
+                args: { doctor_id: 1, patient_name: Eval Patient, phone: "9876543210" }
+          # wait for the spoken confirmation so the booking has finished writing to the database
+          - event: llm_response
+            within_ms: 40000
