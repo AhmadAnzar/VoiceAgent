@@ -50,22 +50,17 @@ CREATE TABLE appointments (
 CREATE UNIQUE INDEX appointments_no_double_booking
   ON appointments (doctor_id, starts_at) WHERE status = 'booked';
 
-CREATE TABLE documents (
-  id         serial PRIMARY KEY,
-  clinic_id  int NOT NULL REFERENCES clinics(id),
-  filename   text NOT NULL,
-  indexed_at timestamptz NOT NULL DEFAULT now()
-);
-
--- 768 dims = nomic-embed-text (Ollama).
+-- Document chunks written and read by n8n's PGVector Store nodes (their default column names).
+-- 768 dims = nomic-embed-text (Ollama). metadata holds the source filename, so re-indexing a
+-- file deletes its old chunks first.
 CREATE TABLE doc_chunks (
-  id          serial PRIMARY KEY,
-  clinic_id   int NOT NULL REFERENCES clinics(id),
-  document_id int REFERENCES documents(id) ON DELETE CASCADE,
-  content     text NOT NULL,
-  embedding   vector(768)
+  id        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  text      text NOT NULL,
+  metadata  jsonb NOT NULL DEFAULT '{}',
+  embedding vector(768)
 );
 CREATE INDEX doc_chunks_embedding_idx ON doc_chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX doc_chunks_filename_idx ON doc_chunks ((metadata->>'filename'));
 
 CREATE TABLE calls (
   id             serial PRIMARY KEY,
