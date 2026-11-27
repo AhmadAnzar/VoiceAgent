@@ -49,7 +49,7 @@ scenarios:
       - expect:
           - event: llm_response
             within_ms: 30000
-      - user: "Hi, I want to see Dr. Rao tomorrow morning."
+      - user: "Hi, I want to see Dr. Rao on Monday morning."
         expect:
           - event: function_call
             within_ms: 30000
