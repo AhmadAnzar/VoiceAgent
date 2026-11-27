@@ -29,6 +29,7 @@ from mcp.client.session_group import StreamableHttpParameters
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.evals.transport import EvalTransportParams
 from pipecat.frames.frames import LLMRunFrame
+from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -36,7 +37,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
-from pipecat.runner.types import RunnerArguments
+from pipecat.runner.types import EvalRunnerArguments, RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.groq.llm import GroqLLMService
 from pipecat.services.groq.stt import GroqSTTService
@@ -48,6 +49,7 @@ from pipecat.transcriptions.language import Language
 from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.workers.runner import WorkerRunner
 
+from calllog import CallRecorder
 from guardrails import EmergencyGuardrail
 from prompts import GREETING_INSTRUCTION, build_system_prompt
 
@@ -121,7 +123,19 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer()),
     )
 
-    guardrail = EmergencyGuardrail()
+    recorder = CallRecorder()
+
+    async def on_emergency(text: str) -> None:
+        recorder.emergency = True
+
+    guardrail = EmergencyGuardrail(on_emergency=on_emergency)
+
+    latency_observer = UserBotLatencyObserver()
+
+    @latency_observer.event_handler("on_latency_measured")
+    async def on_latency_measured(observer, latency_seconds):
+        recorder.add_latency(latency_seconds)
+        logger.info(f"Voice-to-voice latency: {latency_seconds * 1000:.0f} ms")
 
     # Pipeline - assembled from reusable components
     pipeline = Pipeline(
@@ -143,7 +157,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             enable_metrics=True,
             enable_usage_metrics=True,
         ),
-        observers=[],
+        observers=[latency_observer],
     )
 
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
@@ -163,6 +177,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(transport, client):
         logger.info("Client disconnected")
+        # Headless eval sessions are not real calls, so they are not logged.
+        if not isinstance(runner_args, EvalRunnerArguments):
+            await recorder.send(recorder.build_payload(context.get_messages()))
         await runner.cancel()
 
     await runner.run()
