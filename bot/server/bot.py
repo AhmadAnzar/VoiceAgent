@@ -22,13 +22,14 @@ Run the bot using::
 
 import asyncio
 import os
+import random
 
 from dotenv import load_dotenv
 from loguru import logger
 from mcp.client.session_group import StreamableHttpParameters
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.evals.transport import EvalTransportParams
-from pipecat.frames.frames import LLMRunFrame
+from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -42,6 +43,7 @@ from pipecat.runner.utils import create_transport
 from pipecat.services.groq.llm import GroqLLMService
 from pipecat.services.groq.stt import GroqSTTService
 from pipecat.services.groq.tts import GroqTTSService
+from pipecat.services.kokoro.tts import KokoroTTSService
 from pipecat.services.mcp_service import MCPClient
 from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
@@ -54,6 +56,9 @@ from guardrails import EmergencyGuardrail
 from prompts import GREETING_INSTRUCTION, build_system_prompt
 
 load_dotenv(override=True)
+
+# Short on purpose: text-to-speech time grows with text length.
+FILLERS = ["One moment.", "Let me check.", "Sure, one second."]
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> None:
@@ -69,23 +74,36 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     logger.info("Starting bot")
 
     # Speech services. VOICE_PROVIDER=groq (default; free, English) or sarvam (paid credits,
-    # Indian languages, used for the final demo). The LLM is always Groq.
-    if os.getenv("VOICE_PROVIDER", "groq").lower() == "sarvam":
+    # Indian languages, streaming). TTS_PROVIDER may also be kokoro (local). STT_PROVIDER / TTS_PROVIDER override it per stage so the
+    # two can be mixed. The LLM is always Groq.
+    default_provider = os.getenv("VOICE_PROVIDER", "groq").lower()
+    stt_provider = os.getenv("STT_PROVIDER", default_provider).lower()
+    tts_provider = os.getenv("TTS_PROVIDER", default_provider).lower()
+
+    if stt_provider == "sarvam":
         # Pinned to Indian English: auto-detect ("unknown") mis-fired on short English
         # utterances. Remove `language` to re-enable auto-detect for Hindi/Kannada.
         stt = SarvamSTTService(
             api_key=os.getenv("SARVAM_API_KEY"),
             settings=SarvamSTTService.Settings(language=Language.EN_IN),
         )
-        tts = SarvamTTSService(
-            api_key=os.getenv("SARVAM_API_KEY"),
-            settings=SarvamTTSService.Settings(voice=os.getenv("SARVAM_VOICE_ID")),
-        )
     else:
         stt = GroqSTTService(
             api_key=os.getenv("GROQ_API_KEY"),
             settings=GroqSTTService.Settings(language=Language.EN),
         )
+
+    if tts_provider == "kokoro":
+        # Local, free, unlimited. CPU synthesis; downloads ~300 MB of model files on first use.
+        tts = KokoroTTSService(
+            settings=KokoroTTSService.Settings(voice=os.getenv("KOKORO_VOICE", "af_heart")),
+        )
+    elif tts_provider == "sarvam":
+        tts = SarvamTTSService(
+            api_key=os.getenv("SARVAM_API_KEY"),
+            settings=SarvamTTSService.Settings(voice=os.getenv("SARVAM_VOICE_ID")),
+        )
+    else:
         tts = GroqTTSService(
             api_key=os.getenv("GROQ_API_KEY"),
             settings=GroqTTSService.Settings(voice=os.getenv("GROQ_TTS_VOICE", "autumn")),
@@ -117,6 +135,13 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         except Exception as e:
             logger.error(f"Could not load n8n MCP tools, continuing without them: {e!r}")
 
+    if os.getenv("TOOL_FILLER", "on").lower() != "off":
+
+        @llm.event_handler("on_function_calls_started")
+        async def on_function_calls_started(service, function_calls):
+            # Speak a short filler at once so a tool turn is not silent while the tool runs.
+            await tts.queue_frame(TTSSpeakFrame(random.choice(FILLERS), append_to_context=False))
+
     context = LLMContext(tools=tools) if tools else LLMContext()
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
@@ -136,6 +161,11 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     async def on_latency_measured(observer, latency_seconds):
         recorder.add_latency(latency_seconds)
         logger.info(f"Voice-to-voice latency: {latency_seconds * 1000:.0f} ms")
+
+    @latency_observer.event_handler("on_latency_breakdown")
+    async def on_latency_breakdown(observer, breakdown):
+        for line in breakdown.turn_contribution_lines():
+            logger.info(f"Latency breakdown | {line}")
 
     # Pipeline - assembled from reusable components
     pipeline = Pipeline(
