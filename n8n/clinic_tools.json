@@ -152,6 +152,51 @@
           "queryReplacement": "={{ [$fromAI('name', 'Caller name, or an empty string if unknown', 'string', ''), $fromAI('phone', 'Caller 10 digit mobile number, or an empty string if unknown', 'string', ''), $fromAI('reason', 'Short reason for the callback request', 'string')] }}"
         }
       }
+    },
+    {
+      "id": "tool-search_clinic_docs",
+      "name": "search_clinic_docs",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.4,
+      "position": [
+        300,
+        750
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the clinic's own documents (opening hours, fees, doctors, procedures, insurance, policies, directions). Use it for ANY question about the clinic that is not about appointment availability. Pass the caller's question as a short search query. Answer only from the returned text; if nothing relevant comes back, say you are not sure and offer a callback.",
+        "tableName": "doc_chunks",
+        "topK": 4,
+        "includeDocumentMetadata": false,
+        "options": {
+          "skipInitializationCheck": true
+        }
+      }
+    },
+    {
+      "id": "embeddings-ollama",
+      "name": "Ollama Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        600,
+        900
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "ollama-local",
+          "name": "Local Ollama"
+        }
+      },
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      }
     }
   ],
   "connections": {
@@ -205,6 +250,28 @@
           {
             "node": "Clinic MCP Server",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_clinic_docs": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "search_clinic_docs",
+            "type": "ai_embedding",
             "index": 0
           }
         ]
