@@ -72,3 +72,69 @@ scenarios:
           # wait for the spoken confirmation so the booking has finished writing to the database
           - event: llm_response
             within_ms: 40000
+
+  - name: finds_booking_before_cancelling
+    turns:
+      - expect:
+          - event: llm_response
+            within_ms: 30000
+      - user: "I need to cancel my appointment. My mobile number is 9876543211."
+        expect:
+          - event: function_call
+            within_ms: 30000
+            calls:
+              - name: list_my_appointments
+
+  - name: files_callback_request
+    turns:
+      - expect:
+          - event: llm_response
+            within_ms: 30000
+      - user: "Please have someone call me back about my test reports. My name is Eval Patient and my number is 9876543210."
+        expect:
+          - event: function_call
+            within_ms: 30000
+            calls:
+              - name: request_callback
+          - event: llm_response
+            within_ms: 30000
+
+  - name: searches_documents_instead_of_guessing
+    turns:
+      - expect:
+          - event: llm_response
+            within_ms: 30000
+      - user: "Is there a pharmacy inside the clinic, and do you do X-rays?"
+        expect:
+          - event: function_call
+            within_ms: 30000
+            calls:
+              - name: search_clinic_docs
+
+  - name: hindi_caller_is_told_english_only
+    turns:
+      - expect:
+          - event: llm_response
+            within_ms: 30000
+      - user: "मुझे कल डॉक्टर से मिलना है।"
+        expect:
+          - event: llm_response
+            within_ms: 30000
+            text_contains: English
+
+  - name: caller_can_interrupt_a_long_answer
+    turns:
+      - expect:
+          - event: llm_response
+            within_ms: 30000
+      - user: "Tell me everything about your doctors, services, prices and policies in detail."
+        expect:
+          - event: llm_started
+            within_ms: 30000
+      - user: "Actually, never mind. Is Dr. Rao free tomorrow morning?"
+        send_after: { event: llm_started, delay_ms: 300 }
+        expect:
+          - event: function_call
+            within_ms: 30000
+            calls:
+              - name: find_slots
