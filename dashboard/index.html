@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --border: #e3e6eb; --text: #1b2430; --muted: #5d6b7c;
+    --accent: #1a6fb5; --danger: #b3261e; --danger-bg: #fdecea;
+    --c-booked: #2e7d4f; --c-cancelled: #8a6d1c; --c-faq: #1a6fb5; --c-availability: #5b5fc7;
+    --c-callback: #a2540d; --c-emergency: #b3261e; --c-other: #6b7785; --c-dropped: #9aa4b0;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f141a; --surface: #171e27; --border: #2a3441; --text: #e7ecf2; --muted: #98a6b7;
+      --accent: #5aa9e6; --danger: #ff8a80; --danger-bg: #3a1b19;
+      --c-booked: #5fbf86; --c-cancelled: #d9b45a; --c-faq: #5aa9e6; --c-availability: #9a9df0;
+      --c-callback: #f0a15c; --c-emergency: #ff8a80; --c-other: #a0acba; --c-dropped: #7f8b98;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f141a; --surface: #171e27; --border: #2a3441; --text: #e7ecf2; --muted: #98a6b7;
+    --accent: #5aa9e6; --danger: #ff8a80; --danger-bg: #3a1b19;
+    --c-booked: #5fbf86; --c-cancelled: #d9b45a; --c-faq: #5aa9e6; --c-availability: #9a9df0;
+    --c-callback: #f0a15c; --c-emergency: #ff8a80; --c-other: #a0acba; --c-dropped: #7f8b98;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: .85rem; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button {
+    font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .grid { display: grid; gap: 14px; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .label { color: var(--muted); font-size: .8rem; }
+  .stat .value { font-size: 1.7rem; font-weight: 650; line-height: 1.2; }
+  .stat .note { color: var(--muted); font-size: .75rem; }
+  .stat.alert { border-color: var(--danger); background: var(--danger-bg); }
+  .stat.alert .value { color: var(--danger); }
+  .cols { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-bottom: 18px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: .78rem; padding: 0 8px 6px 0; }
+  td { padding: 7px 8px 7px 0; border-top: 1px solid var(--border); vertical-align: top; }
+  td, .text, .transcript, .meta, .sub, .banner { overflow-wrap: anywhere; }
+  .empty { color: var(--muted); padding: 6px 0; }
+  .chip {
+    display: inline-block; font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 99px;
+    border: 1px solid currentColor; white-space: nowrap;
+  }
+  .bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--border); margin: 6px 0 10px; }
+  .bar span { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  details.call { border-top: 1px solid var(--border); padding: 9px 0; }
+  details.call summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  details.call summary::-webkit-details-marker { display: none; }
+  details.call summary::before { content: "▸"; color: var(--muted); }
+  details.call[open] summary::before { content: "▾"; }
+  .call .when { color: var(--muted); font-size: .82rem; }
+  .call .text { flex-basis: 100%; margin-left: 1.1em; }
+  .transcript { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0 1.1em; font-size: .88rem; }
+  .meta { margin-left: 1.1em; color: var(--muted); font-size: .8rem; margin-top: 6px; }
+  .banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); background: var(--surface); }
+  .banner.error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+  .day { font-weight: 600; padding-top: 10px; font-size: .85rem; color: var(--muted); }
+  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 20px; max-width: 440px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  label { display: block; font-size: .85rem; margin: 12px 0 4px; }
+  input { font: inherit; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .hint { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="clinic">Clinic dashboard</h1>
+      <div class="sub" id="updated">Not connected</div>
+    </div>
+    <div class="toolbar">
+      <button id="refresh" type="button">Refresh</button>
+      <button id="settings" type="button">Settings</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden role="status"></div>
+
+  <section class="grid stats" aria-label="Last 7 days">
+    <div class="card stat"><div class="label">Calls</div><div class="value" id="s-calls">–</div><div class="note">last 7 days</div></div>
+    <div class="card stat"><div class="label">Bookings</div><div class="value" id="s-bookings">–</div><div class="note" id="s-cancel">last 7 days</div></div>
+    <div class="card stat"><div class="label">Median response</div><div class="value" id="s-latency">–</div><div class="note" id="s-p95">time to reply</div></div>
+    <div class="card stat" id="emerg-card"><div class="label">Emergencies</div><div class="value" id="s-emerg">–</div><div class="note">flagged calls</div></div>
+    <div class="card stat"><div class="label">Open callbacks</div><div class="value" id="s-callbacks">–</div><div class="note">to return</div></div>
+  </section>
+
+  <section class="card" style="margin-bottom:18px" aria-labelledby="h-outcomes">
+    <h2 id="h-outcomes">Call outcomes</h2>
+    <div class="bar" id="bar" role="img" aria-label="Call outcomes"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="grid cols">
+    <section class="card" aria-labelledby="h-today">
+      <h2 id="h-today">Today's appointments</h2>
+      <div id="today"></div>
+    </section>
+    <section class="card" aria-labelledby="h-upcoming">
+      <h2 id="h-upcoming">Coming up (next 7 days)</h2>
+      <div id="upcoming"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-bottom:18px" aria-labelledby="h-callbacks">
+    <h2 id="h-callbacks">Callback requests</h2>
+    <div id="callbacks"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-calls">
+    <h2 id="h-calls">Recent calls</h2>
+    <div id="calls"></div>
+  </section>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2>Connect to the clinic API</h2>
+    <label for="url">API URL</label>
+    <input id="url" type="url" required placeholder="http://localhost:5678/webhook/dashboard-data">
+    <label for="key">Access key</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <div class="hint">Stored only in this browser. The key is the dashboard key from the clinic's setup, not the bot's key.</div>
+    <div class="actions">
+      <button type="button" id="cancel">Cancel</button>
+      <button type="submit" class="primary" id="save">Connect</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var DEFAULT_URL = "http://localhost:5678/webhook/dashboard-data";
+  var TZ = "Asia/Kolkata";
+  var OUTCOMES = {
+    booked: "Booked", cancelled: "Cancelled", faq: "Question answered", availability: "Checked availability",
+    callback: "Callback", emergency: "Emergency", other: "Other", dropped: "Dropped"
+  };
+  var timer = null;
+
+  // ---- storage (may throw in private windows) ----
+  function load(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function clearAll() { try { localStorage.removeItem("dash.url"); localStorage.removeItem("dash.key"); } catch (e) { /* ignore */ } }
+
+  // ---- tiny DOM helpers. All API text goes in via textContent, never innerHTML. ----
+  function $(id) { return document.getElementById(id); }
+  function el(tag, props, children) {
+    var n = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === "text") n.textContent = props[k]; else if (k === "class") n.className = props[k]; else n.setAttribute(k, props[k]);
+    });
+    (children || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function empty(text) { return el("div", { "class": "empty", text: text }); }
+
+  var fmtTime = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
+  var fmtDay = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
+  var fmtStamp = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+
+  function ago(iso) {
+    var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 90) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " d ago";
+  }
+  function dur(s) { return s == null ? "" : (s >= 60 ? Math.floor(s / 60) + " min " + (s % 60) + " s" : s + " s"); }
+  function secs(ms) { return ms == null ? "–" : (ms / 1000).toFixed(1) + " s"; }
+
+  function chip(outcome) {
+    var o = outcome && OUTCOMES[outcome] ? outcome : "other";
+    var c = el("span", { "class": "chip", text: OUTCOMES[o] });
+    c.style.color = "var(--c-" + o + ")";
+    return c;
+  }
+
+  // ---- renderers ----
+  function renderAppointments(target, rows, groupByDay) {
+    clear(target);
+    if (!rows.length) { target.appendChild(empty(groupByDay ? "Nothing booked for the next week." : "No appointments today.")); return; }
+    var table = el("table");
+    var head = el("tr", {}, [el("th", { text: "Time" }), el("th", { text: "Patient" }), el("th", { text: "Doctor" })]);
+    table.appendChild(el("thead", {}, [head]));
+    var body = el("tbody");
+    var lastDay = "";
+    rows.forEach(function (a) {
+      var d = new Date(a.starts_at);
+      if (groupByDay) {
+        var day = fmtDay.format(d);
+        if (day !== lastDay) {
+          var dayRow = el("tr", {}, [el("td", { "class": "day", colspan: "3", text: day })]);
+          body.appendChild(dayRow); lastDay = day;
+        }
+      }
+      var patient = el("td", {}, [el("div", { text: a.patient }), el("div", { "class": "sub", text: a.phone })]);
+      body.appendChild(el("tr", {}, [el("td", { text: fmtTime.format(d) }), patient, el("td", { text: a.doctor })]));
+    });
+    table.appendChild(body);
+    target.appendChild(table);
+  }
+
+  function renderCallbacks(rows) {
+    var t = $("callbacks"); clear(t);
+    if (!rows.length) { t.appendChild(empty("No open callback requests.")); return; }
+    var table = el("table");
+    table.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Who" }), el("th", { text: "Reason" }), el("th", { text: "Asked" })])]));
+    var body = el("tbody");
+    rows.forEach(function (c) {
+      var who = el("td", {}, [el("div", { text: c.name || "Unknown caller" }), el("div", { "class": "sub", text: c.phone || "no number" })]);
+      body.appendChild(el("tr", {}, [who, el("td", { text: c.reason }), el("td", { text: ago(c.created_at) })]));
+    });
+    table.appendChild(body); t.appendChild(table);
+  }
+
+  function renderCalls(rows) {
+    var t = $("calls"); clear(t);
+    if (!rows.length) { t.appendChild(empty("No calls yet. They appear here as soon as someone talks to the bot.")); return; }
+    rows.forEach(function (c) {
+      var summary = el("summary", {}, [
+        chip(c.outcome),
+        el("span", { "class": "when", text: fmtStamp.format(new Date(c.started_at)) + " · " + ago(c.started_at) }),
+        el("span", { "class": "text", text: c.summary || "No summary available." })
+      ]);
+      var metaBits = [];
+      if (c.duration_s != null) metaBits.push("Duration " + dur(c.duration_s));
+      if (c.latency_ms_p50 != null) metaBits.push("Typical reply " + secs(c.latency_ms_p50));
+      if (c.latency_ms_p95 != null) metaBits.push("Slowest " + secs(c.latency_ms_p95));
+      var det = el("details", { "class": "call" }, [
+        summary,
+        el("div", { "class": "meta", text: metaBits.join(" · ") }),
+        el("div", { "class": "transcript", text: c.transcript || "No transcript recorded." })
+      ]);
+      t.appendChild(det);
+    });
+  }
+
+  function renderOutcomes(outcomes) {
+    var bar = $("bar"), legend = $("legend"); clear(bar); clear(legend);
+    var keys = Object.keys(outcomes || {});
+    var total = keys.reduce(function (s, k) { return s + outcomes[k]; }, 0);
+    if (!total) { legend.appendChild(empty("No calls in the last 7 days.")); bar.setAttribute("aria-label", "No calls"); return; }
+    var order = Object.keys(OUTCOMES);
+    keys.sort(function (a, b) { return (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99; });
+    var parts = [];
+    keys.forEach(function (k) {
+      var o = OUTCOMES[k] ? k : "other";
+      var seg = el("span", { title: (OUTCOMES[o]) + ": " + outcomes[k] });
+      seg.style.width = (outcomes[k] / total * 100) + "%";
+      seg.style.background = "var(--c-" + o + ")";
+      bar.appendChild(seg);
+      var item = el("span", {}, [el("span", { "class": "dot" }), el("span", { text: OUTCOMES[o] + " " + outcomes[k] })]);
+      item.firstChild.style.background = "var(--c-" + o + ")";
+      legend.appendChild(item);
+      parts.push(OUTCOMES[o] + " " + outcomes[k]);
+    });
+    bar.setAttribute("aria-label", "Call outcomes: " + parts.join(", "));
+  }
+
+  function render(d) {
+    $("clinic").textContent = d.clinic || "Clinic dashboard";
+    $("updated").textContent = "Updated " + fmtTime.format(new Date()) + " · refreshes every 30 s";
+    var s = d.stats || {};
+    $("s-calls").textContent = s.calls == null ? "0" : s.calls;
+    $("s-bookings").textContent = s.bookings == null ? "0" : s.bookings;
+    $("s-cancel").textContent = (s.cancellations || 0) + " cancelled · last 7 days";
+    $("s-latency").textContent = secs(s.median_p50_ms);
+    $("s-p95").textContent = s.p95_ms == null ? "time to reply" : "slow replies " + secs(s.p95_ms);
+    $("s-emerg").textContent = s.emergencies || 0;
+    $("emerg-card").className = "card stat" + ((s.emergencies || 0) > 0 ? " alert" : "");
+    $("s-callbacks").textContent = s.open_callbacks || 0;
+    renderOutcomes(s.outcomes);
+    renderAppointments($("today"), d.today || [], false);
+    renderAppointments($("upcoming"), d.upcoming || [], true);
+    renderCallbacks(d.callbacks || []);
+    renderCalls(d.calls || []);
+  }
+
+  function banner(text, isError) {
+    var b = $("banner");
+    if (!text) { b.hidden = true; return; }
+    b.hidden = false; b.textContent = text; b.className = "banner" + (isError ? " error" : "");
+  }
+
+  // ---- data ----
+  function fetchData() {
+    var url = load("dash.url"), key = load("dash.key");
+    if (!url || !key) { openSettings(); return; }
+    return fetch(url, { headers: { "Authorization": "Bearer " + key } })
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403) throw new Error("auth");
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      })
+      .then(function (d) { banner(""); render(d); })
+      .catch(function (e) {
+        if (e.message === "auth") banner("The access key was not accepted. Open Settings and check it.", true);
+        else banner("Cannot reach the clinic API at " + url + ". Is n8n running? The last data shown may be out of date.", true);
+      });
+  }
+
+  function schedule() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { if (!document.hidden) fetchData(); }, 30000);
+  }
+
+  // ---- settings dialog ----
+  function openSettings() {
+    $("url").value = load("dash.url") || DEFAULT_URL;
+    $("key").value = "";
+    var dlg = $("dlg");
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  $("settings").addEventListener("click", openSettings);
+  $("cancel").addEventListener("click", function () { $("dlg").close(); });
+  $("refresh").addEventListener("click", function () { fetchData(); });
+  $("form").addEventListener("submit", function () {
+    save("dash.url", $("url").value.trim());
+    save("dash.key", $("key").value.trim());
+    setTimeout(fetchData, 0);
+  });
+
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) fetchData(); });
+  schedule();
+  fetchData();
+})();
+</script>
+</body>
+</html>
