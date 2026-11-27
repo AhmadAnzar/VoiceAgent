@@ -2,3 +2,6 @@
 # local run logs
 bot_run.log
 __pycache__/
+voice_eval.log
+recordings/
+eval-runs/
