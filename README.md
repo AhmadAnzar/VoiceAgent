@@ -1,3 +1,4 @@
+
 # Voice Receptionist
 
 An AI voice receptionist for small clinics. A patient talks to it in the browser; it books,
@@ -65,6 +66,25 @@ curl -X POST http://localhost:5678/webhook/ingest-doc \
   -H "Authorization: Bearer $N8N_MCP_TOKEN" -F "file=@docs/sample/clinic_info.pdf"
 ```
 
+## Owner dashboard
+
+A read-only page for the clinic: today's and upcoming appointments, open callback requests, recent
+calls with summary, outcome, latency and a click-to-open transcript, and 7-day stats.
+
+```bash
+python -m http.server 8080 -d dashboard      # then open http://localhost:8080
+```
+
+On first load it asks for the API URL (`http://localhost:5678/webhook/dashboard-data`) and the
+access key (`DASHBOARD_KEY` in `bot/server/.env`, a separate secret from the bot's key). Both are
+kept only in the browser. The data comes from the n8n "Dashboard API" workflow, which returns one
+JSON snapshot built by the tested `dashboard_snapshot()` SQL function. The page is a single static
+file, so it can be hosted anywhere; it holds no data and no secrets.
+
+All patient and caller text is inserted as plain text, never HTML, so a hostile caller cannot
+inject anything into the page. For screenshots, `db/demo_data.sql` loads clearly fake data (and
+`db/demo_data_remove.sql` removes it); keep it out of the database when measuring real calls.
+
 ## Tests
 
 | What | Command | Needs |
@@ -126,7 +146,8 @@ FROM calls WHERE latency_ms_p50 IS NOT NULL;
   - Text-to-speech `orpheus-v1-english`: only 100 requests and 3,600 tokens per day, so a handful
     of short calls. Use Sarvam (or a paid Groq key) for demos and the recording.
   When a limit is hit the bot goes quiet or stalls for seconds; the logs show `429` errors.
-- The owner dashboard, Hindi/Kannada and multi-clinic tenancy are not built yet.
+- The dashboard is read-only: no manual booking, slot blocking or clinic setup yet. Hindi/Kannada
+  and multi-clinic tenancy are not built either.
 - Health data: this is a demo with synthetic patients. Review the speech and LLM providers' data
   policies and India's DPDP Act before any real use.
 
