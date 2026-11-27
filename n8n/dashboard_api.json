@@ -1,0 +1,98 @@
+{
+  "id": "clinic-dashboard-api",
+  "name": "Dashboard API",
+  "nodes": [
+    {
+      "id": "dash-webhook",
+      "name": "Dashboard Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "dashboard-data",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "dashboard-header",
+          "name": "Dashboard access key"
+        }
+      },
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "dashboard-data",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      }
+    },
+    {
+      "id": "dash-query",
+      "name": "Dashboard Snapshot",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        280,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT dashboard_snapshot() AS data",
+        "options": {}
+      }
+    },
+    {
+      "id": "dash-respond",
+      "name": "Respond With Snapshot",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.data }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Dashboard Webhook": {
+      "main": [
+        [
+          {
+            "node": "Dashboard Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Respond With Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}
