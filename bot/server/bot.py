@@ -27,6 +27,7 @@ from dotenv import load_dotenv
 from loguru import logger
 from mcp.client.session_group import StreamableHttpParameters
 from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.evals.transport import EvalTransportParams
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -172,6 +173,11 @@ async def bot(runner_args: RunnerArguments):
 
     transport_params = {
         "webrtc": lambda: TransportParams(
+            audio_in_enabled=True,
+            audio_out_enabled=True,
+        ),
+        # Headless behavioral evals (pipecat eval run ...) connect through this entry.
+        "eval": lambda: EvalTransportParams(
             audio_in_enabled=True,
             audio_out_enabled=True,
         ),
