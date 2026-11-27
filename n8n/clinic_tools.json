@@ -1,0 +1,219 @@
+{
+  "id": "clinic-mcp-tools",
+  "name": "Clinic MCP Tools",
+  "nodes": [
+    {
+      "id": "mcp-trigger",
+      "name": "Clinic MCP Server",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "clinic-tools",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "mcp-bearer",
+          "name": "Clinic MCP bearer token"
+        }
+      },
+      "parameters": {
+        "path": "clinic-tools",
+        "authentication": "bearerAuth"
+      }
+    },
+    {
+      "id": "tool-find_slots",
+      "name": "find_slots",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        300,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Find up to 3 free appointment slots for the clinic. Use it whenever the caller asks about availability or wants to book or move an appointment. Returns doctor_id, doctor_name, specialty, starts_at (ISO, pass this exact value to book_appointment) and spoken (how to say the time).",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT doctor_id, doctor_name, specialty, to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD\"T\"HH24:MI:SS') || '+05:30' AS starts_at, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM find_slots(NULLIF($1::int, 0), $2::timestamptz, $3::timestamptz, 3)",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('doctor_id', 'Doctor id: 1 is Dr. Meera Rao the general physician, 2 is Dr. Arjun Shetty the dentist. Use 0 for any doctor.', 'number', 0), $fromAI('date_from', 'Start of the search window as ISO 8601 with the +05:30 offset, e.g. 2026-11-28T12:00:00+05:30', 'string'), $fromAI('date_to', 'End of the search window as ISO 8601 with the +05:30 offset, e.g. 2026-11-28T18:00:00+05:30', 'string')] }}"
+        }
+      }
+    },
+    {
+      "id": "tool-book_appointment",
+      "name": "book_appointment",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        300,
+        150
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Book an appointment. Only call it after the caller has clearly confirmed the doctor, date, time and name. starts_at must be exactly a starts_at value returned by find_slots. Fails with a clear message if the slot is gone or the phone number is invalid.",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT id AS appointment_id, doctor_id, patient_name, phone, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM book_appointment($1::int, $2::timestamptz, $3::text, $4::text)",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('doctor_id', 'The doctor_id from the chosen slot', 'number'), $fromAI('starts_at', 'The starts_at value of the chosen slot, exactly as returned by find_slots', 'string'), $fromAI('patient_name', 'Full name of the patient', 'string'), $fromAI('phone', 'The patient 10 digit mobile number, digits only', 'string')] }}"
+        }
+      }
+    },
+    {
+      "id": "tool-list_my_appointments",
+      "name": "list_my_appointments",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        300,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "List a patient's upcoming booked appointments by phone number. Use it to find the appointment_id before cancelling or moving an appointment.",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT id AS appointment_id, doctor_name, patient_name, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM upcoming_for_phone($1::text)",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('phone', 'The 10 digit mobile number the booking was made with, digits only', 'string')] }}"
+        }
+      }
+    },
+    {
+      "id": "tool-cancel_appointment",
+      "name": "cancel_appointment",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        300,
+        450
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Cancel an upcoming appointment. Needs the appointment_id from list_my_appointments and the phone number the booking was made with. Only call it after the caller has confirmed they want to cancel.",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT id AS appointment_id, status FROM cancel_appointment($1::int, $2::text)",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('appointment_id', 'The appointment_id to cancel', 'number'), $fromAI('phone', 'The 10 digit mobile number the booking was made with, digits only', 'string')] }}"
+        }
+      }
+    },
+    {
+      "id": "tool-request_callback",
+      "name": "request_callback",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        300,
+        600
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Record a callback request when you cannot help, are unsure of an answer, or the caller wants a human. The clinic staff will call back.",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "INSERT INTO callbacks (clinic_id, name, phone, reason) VALUES (1, NULLIF($1::text, ''), NULLIF($2::text, ''), $3::text) RETURNING id AS callback_id",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('name', 'Caller name, or an empty string if unknown', 'string', ''), $fromAI('phone', 'Caller 10 digit mobile number, or an empty string if unknown', 'string', ''), $fromAI('reason', 'Short reason for the callback request', 'string')] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "find_slots": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "book_appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "list_my_appointments": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cancel_appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "request_callback": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}
