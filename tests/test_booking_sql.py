@@ -25,7 +25,7 @@ def _password() -> str:
 
 @pytest.fixture()
 def cur():
-    url = os.getenv("DATABASE_URL") or f"postgresql://clinic:{_password()}@localhost:5432/clinic"
+    url = os.getenv("DATABASE_URL") or f"postgresql://clinic:{_password()}@localhost:5433/clinic"
     with psycopg.connect(url) as conn:
         with conn.cursor() as cursor:
             cursor.execute("SET timezone = 'Asia/Kolkata'")
