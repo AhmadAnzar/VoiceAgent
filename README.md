@@ -26,6 +26,8 @@ Pipecat bot (bot/server)
    +-- call log (HTTP) --> n8n "Post-call Log" --> Groq summary --> Postgres `calls`
 
 PDF upload --> n8n "Clinic Docs Ingestion" --> split -> embed -> pgvector
+Google Docs (link-shared) --> n8n "Google Docs Sync" (every 15 min, only if changed) --> same index
+DB triggers --> n8n "Clinic Alerts" --> Telegram (bookings, cancellations, callbacks, emergencies)
 ```
 
 - The LLM never touches the database. It can only call the n8n tools, and the booking rules live
