@@ -5,3 +5,4 @@ __pycache__/
 voice_eval.log
 recordings/
 eval-runs/
+*.log
