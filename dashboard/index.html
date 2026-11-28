@@ -93,7 +93,6 @@
   .kpis { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); margin-bottom: 14px; }
   .row2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); margin-bottom: 14px; align-items: stretch; }
   .row3 { grid-template-columns: minmax(0, 1fr); margin-bottom: 14px; }
-  @media (min-width: 980px) { .row3 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
   .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 0; }
@@ -166,6 +165,16 @@
   .cb .body div:first-child { font-weight: 550; overflow-wrap: anywhere; }
   .cb .why { font-size: 13px; color: var(--ink2); overflow-wrap: anywhere; }
   .cb .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  /* ---- unanswered questions ---- */
+  .uq { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); }
+  .uq:first-of-type { border-top: 0; }
+  .uq .glyph { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .uq .body { min-width: 0; flex: 1; }
+  .uq .q { font-weight: 550; overflow-wrap: anywhere; }
+  .uq .meta { font-size: 12.5px; color: var(--muted); }
+  .uq .times { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+  .note { font-size: 12.5px; color: var(--muted); margin: 0 0 4px; }
 
   /* ---- calls ---- */
   details.call { border-top: 1px solid var(--border); }
@@ -280,11 +289,18 @@
     </section>
   </div>
 
-  <div class="grid row3">
+  <div class="grid row2">
     <section class="card" aria-labelledby="h-callbacks">
       <div class="card-h"><h3 id="h-callbacks">Callback requests</h3><span id="cb-count"></span></div>
       <div class="card-b" id="callbacks"></div>
     </section>
+    <section class="card" aria-labelledby="h-unanswered">
+      <div class="card-h"><h3 id="h-unanswered">Questions we couldn't answer</h3><span id="un-count"></span></div>
+      <div class="card-b" id="unanswered"></div>
+    </section>
+  </div>
+
+  <div class="grid row3 full">
     <section class="card" aria-labelledby="h-calls">
       <div class="card-h"><h3 id="h-calls">Recent calls</h3><span>newest first</span></div>
       <div class="card-b" id="calls"></div>
@@ -358,6 +374,7 @@
     plus: "M12 5v14M5 12h14",
     info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
     chev: "M6 9l6 6 6-6",
+    help: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01",
     inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
   };
   var SVG_NS = "http://www.w3.org/2000/svg";
@@ -666,6 +683,24 @@
     });
   }
 
+  // ---- unanswered questions ----
+  function renderUnanswered(host, d) {
+    clear(host);
+    var rows = arr(d.unanswered);
+    var total = num(d.stats && d.stats.open_unanswered);
+    $("un-count").textContent = (total != null ? total : rows.length) ? nf.format(total != null ? total : rows.length) + " open" : "";
+    if (!rows.length) { host.appendChild(emptyState("help", "Nothing is waiting", "When a caller asks something the documents don't cover, it is listed here.")); return; }
+    host.appendChild(el("p", { "class": "note", text: "Add the answers to your documents and the assistant will be able to answer next time." }));
+    rows.forEach(function (u) {
+      var n = cnt(u.times_asked) || 1;
+      var body = el("div", { "class": "body" }, [
+        el("div", { "class": "q", text: txt(u.question, "Unknown question") }),
+        el("div", { "class": "meta", text: "Last asked " + (ago(u.last_asked_at) || "recently") })
+      ]);
+      host.appendChild(el("div", { "class": "uq" }, [el("div", { "class": "glyph" }, [icon("help")]), body, el("div", { "class": "times", text: n + (n === 1 ? " time" : " times") })]));
+    });
+  }
+
   // ---- calls: expandable, transcript shown as a conversation ----
   function outcomeChip(outcome) {
     var meta = OUTCOMES[outcome] || OUTCOMES.other;
@@ -718,7 +753,7 @@
       k.appendChild(el("div", { "class": "card tile" }, [el("div", { "class": "glyph" }, [icon(g)]),
         el("div", {}, [el("div", { "class": "lbl", text: l }), el("div", { "class": "val", text: "–" }), el("div", { "class": "sub", text: "waiting for data" })])]));
     });
-    ["daily", "outcomes", "today", "upcoming", "callbacks", "calls"].forEach(function (id) {
+    ["daily", "outcomes", "today", "upcoming", "callbacks", "unanswered", "calls"].forEach(function (id) {
       var h = $(id); clear(h); h.appendChild(emptyState("clock", "Waiting for data"));
     });
   }
@@ -736,6 +771,7 @@
     section("today", renderToday, d);
     section("upcoming", renderUpcoming, d);
     section("callbacks", renderCallbacks, d);
+    section("unanswered", renderUnanswered, d);
     section("calls", renderCalls, d);
   }
 
@@ -778,8 +814,13 @@
         { id: 2, name: "Suresh Kamath", phone: "9000000122", reason: "Asked about a procedure not listed in the documents", created_at: iso(-4 * H) },
         { id: 1, name: "Kavya Rao", phone: "9000000121", reason: "Wants to discuss test reports with the doctor", created_at: iso(-1 * D - 5 * H) }
       ],
+      unanswered: [
+        { id: 3, question: "Do you offer teeth whitening?", times_asked: 4, last_asked_at: iso(-2 * H) },
+        { id: 2, question: "Is there a pharmacy inside the clinic?", times_asked: 2, last_asked_at: iso(-1 * D) },
+        { id: 1, question: "Do you accept Ayushman Bharat cards?", times_asked: 1, last_asked_at: iso(-3 * D) }
+      ],
       calls: calls, daily: daily,
-      stats: { days: 7, calls: calls.length, emergencies: 1, avg_duration_s: 42, median_p50_ms: 950, p95_ms: 1260, outcomes: outcomes, bookings: 11, cancellations: 1, open_callbacks: 2 }
+      stats: { days: 7, calls: calls.length, emergencies: 1, avg_duration_s: 42, median_p50_ms: 950, p95_ms: 1260, outcomes: outcomes, bookings: 11, cancellations: 1, open_callbacks: 2, open_unanswered: 3 }
     };
   }
 
