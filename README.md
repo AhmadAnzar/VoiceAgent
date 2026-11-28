@@ -133,7 +133,7 @@ What the breakdown showed:
   starts. That brings first audio to about 1 s, but the real answer still follows about 0.8 s later.
   Set `TOOL_FILLER=off` to measure the true answer latency.
 
-Switch stacks in `bot/server/.env` (it overrides shell variables): `VOICE_PROVIDER=groq|sarvam`, or
+Switch stacks in `bot/server/.env`, or for one run with shell variables (shell variables win over `.env`): `VOICE_PROVIDER=groq|sarvam`, or
 per stage `STT_PROVIDER` and `TTS_PROVIDER` (`groq`, `sarvam`; TTS also `kokoro`), and `GROQ_MODEL`.
 
 ```sql
