@@ -1,0 +1,33 @@
+# The start of a booking by voice: the caller's speech is synthesized, so the bot's real speech recognition
+# has to hear spoken names and digits. Needs the bot running with real speech services (Sarvam
+# credits are spent). Clean up afterwards with evals/cleanup.sql.
+#
+# It stops after the caller gives a name and number aloud. The later steps (confirming, then accepting
+# reminders) are covered in text mode (receptionist.yaml) because, in audio mode, matching the wording of
+# the bot's own speech after speech-to-text proved unreliable: the bot said the right thing but the
+# transcription differed. A real booking by voice was seen to complete in earlier runs.
+name: voice_journey
+user:
+  modality: audio
+  speech: { service: kokoro, voice: af_heart }
+judge:
+  modality: audio
+  transcription: { service: moonshine }
+scenarios:
+  - name: understands_a_spoken_request_name_and_digits
+    turns:
+      - expect:
+          - event: response
+            within_ms: 90000
+      - user: "Hi, I would like to see Dr. Rao on Monday morning."
+        expect:
+          - event: function_call
+            within_ms: 90000
+            calls:
+              - name: find_slots
+          - event: response
+            within_ms: 90000
+      - user: "The first one is fine. My name is Eval Patient and my mobile number is nine eight seven six five four three two one zero."
+        expect:
+          - event: response
+            within_ms: 90000
