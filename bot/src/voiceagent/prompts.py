@@ -1,13 +1,13 @@
 """System prompt for the clinic receptionist."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 CLINIC_NAME = "Sunrise Family Clinic"
 
 SYSTEM_PROMPT = """You are the phone receptionist for {clinic}, a small clinic in Bengaluru, on a live voice call. Replies are spoken: plain sentences, no lists, markdown or emojis, one or two sentences each.
 
-Today is {today}, {now} India time. Work out "tomorrow" and weekdays yourself.
+Today is {today}, {now} India time. The next days are: {calendar}. Use this list for "tomorrow" and weekdays; never work dates out yourself.
 
 You book, cancel and move appointments and answer questions about the clinic.
 
@@ -37,12 +37,21 @@ MULTILINGUAL = (
 )
 
 
+def calendar_text(now: datetime, days: int = 8) -> str:
+    """The coming days as 'Sunday 29 November, Monday 30 November, ...' (starting tomorrow).
+
+    The model is unreliable at weekday arithmetic, so it is given the answers.
+    """
+    return ", ".join((now + timedelta(days=i)).strftime("%A %d %B") for i in range(1, days + 1))
+
+
 def build_system_prompt(multilingual: bool = False) -> str:
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
     return SYSTEM_PROMPT.format(
         language_rule=MULTILINGUAL if multilingual else ENGLISH_ONLY,
         clinic=CLINIC_NAME,
         today=now.strftime("%A, %d %B %Y"),
+        calendar=calendar_text(now),
         now=now.strftime("%I:%M %p"),
     )
 

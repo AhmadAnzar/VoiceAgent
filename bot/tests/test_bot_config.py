@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from voiceagent import config
-from voiceagent.prompts import CLINIC_NAME, GREETING_INSTRUCTION, build_system_prompt
+from voiceagent.prompts import CLINIC_NAME, GREETING_INSTRUCTION, build_system_prompt, calendar_text
 
 SETTINGS = [
     "GROQ_API_KEY",
@@ -78,3 +78,27 @@ def test_prompt_is_fully_filled_in_and_has_todays_date():
 
 def test_greeting_asks_for_a_consent_line():
     assert "recorded" in GREETING_INSTRUCTION
+
+
+def test_the_calendar_names_each_coming_day_correctly():
+    saturday = datetime(2026, 11, 28, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+    text = calendar_text(saturday)
+    assert text.startswith("Sunday 29 November, Monday 30 November, Tuesday 01 December")
+    assert text.count(",") == 7, "eight days"
+
+
+def test_the_calendar_crosses_a_year_end_and_a_leap_day():
+    assert (
+        calendar_text(datetime(2026, 12, 31, tzinfo=ZoneInfo("Asia/Kolkata")), 1)
+        == "Friday 01 January"
+    )
+    assert (
+        calendar_text(datetime(2028, 2, 28, tzinfo=ZoneInfo("Asia/Kolkata")), 2)
+        == "Tuesday 29 February, Wednesday 01 March"
+    )
+
+
+def test_the_prompt_contains_the_calendar():
+    assert (
+        "The next days are:" in build_system_prompt() and "{calendar}" not in build_system_prompt()
+    )
