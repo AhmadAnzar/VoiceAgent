@@ -62,6 +62,10 @@ jobs:
         working-directory: bot
         run: uv run --with "psycopg[binary]" pytest ../tests -v
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Dashboard tests
         working-directory: dashboard
         run: node --test "tests/*.test.mjs"
