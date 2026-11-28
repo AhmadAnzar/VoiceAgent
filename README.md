@@ -66,6 +66,15 @@ curl -X POST http://localhost:5678/webhook/ingest-doc \
   -H "Authorization: Bearer $N8N_MCP_TOKEN" -F "file=@docs/sample/clinic_info.pdf"
 ```
 
+## Before a call: preflight
+
+```bash
+cd bot/server && uv run python ../../scripts/preflight.py
+```
+
+Checks n8n, webhook security, the MCP tools, the database, the embedding model, the Groq key and
+quota, Telegram and the bot server, and tells you what to fix. It never prints a secret.
+
 ## Owner dashboard
 
 A read-only page for the clinic: today's and upcoming appointments, open callback requests, recent
