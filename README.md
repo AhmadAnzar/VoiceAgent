@@ -41,6 +41,26 @@ Schedule (9 PM) --> n8n "Nightly Digest" --> owner_digest() --> Telegram
 - Speech providers are switchable: `VOICE_PROVIDER=groq` (Whisper + Orpheus, free) or
   `sarvam` (Saaras + Bulbul, for Indian languages later).
 
+## Project structure
+
+```
+bot/         the voice bot: src/voiceagent/ (session, providers, tools, guardrails, call log), tests/, evals/
+n8n/         workflows/ (importable), generators/ (scripts that write workflows and docs), credentials template
+db/          migrations/ (ordered, checksummed), demo/ (optional sample data), migrate.py
+dashboard/   static owner page: index.html, css/, js/ modules, tests/
+infra/       docker-compose for Postgres, n8n and Ollama
+tests/       database, n8n and API tests that read across folders
+scripts/     preflight, start_bot, latency_report, dev.py (task runner)
+docs/        architecture, decision records (adr/), API reference (api/), tool reference, runbook
+```
+
+Everyday commands: `python scripts/dev.py` lists them (`up`, `migrate`, `preflight`, `bot`, `test`,
+`check`, ...). `python scripts/dev.py check` runs what CI runs.
+
+More: [architecture](docs/architecture.md) · [decisions](docs/adr/) · [runbook](docs/runbook.md) ·
+[agent tools](docs/agent-tools.md) · API reference (`python -m http.server 8081 -d docs/api`, open
+http://localhost:8081, or read [`docs/api/openapi.yaml`](docs/api/openapi.yaml)).
+
 ## Run it
 
 Prerequisites: Docker Desktop, [uv](https://docs.astral.sh/uv/), and API keys for Groq (and
@@ -88,10 +108,12 @@ quota, Telegram and the bot server, and tells you what to fix. It never prints a
 
 ## Owner dashboard
 
-A read-only page for the clinic, in light or dark: six key numbers for the last 7 days, calls per
+A page for the clinic, in light or dark: six key numbers for the last 7 days, calls per
 day (with hover and keyboard tooltips and a table view), how calls ended, today's schedule with an
 "up next" marker, the next 7 days, open callback requests, and recent calls whose transcripts open
-as a conversation.
+as a conversation. The owner can also book an appointment for a walk-in, cancel one, block time off
+(refused if patients are already booked in it), mark a callback done, and answer a question the
+assistant could not (the answer goes into the knowledge base, so it can answer next time).
 
 ```bash
 python -m http.server 8080 -d dashboard      # then open http://localhost:8080
@@ -103,8 +125,9 @@ kept only in the browser. Open `http://localhost:8080/?demo=1` to see it with bu
 and no backend at all.
 
 The data comes from the n8n "Dashboard API" workflow, which returns one JSON snapshot built by the
-tested `dashboard_snapshot()` SQL function. The page is a single static file with no libraries, so
-it can be hosted anywhere; it holds no data and no secrets.
+tested `dashboard_snapshot()` SQL function. The page is static ES modules with no build step and no
+libraries, so it can be hosted anywhere (it must be served over http, not opened from disk); it holds no
+data and no secrets, and its Content Security Policy forbids inline code.
 
 Built to fail safely: all patient and caller text is inserted as plain text, never HTML, so a
 hostile caller cannot inject anything; each card renders independently, so one malformed record
@@ -116,8 +139,11 @@ screenshot (`db/demo/demo_data_remove.sql` removes them); keep them out when mea
 
 | What | Command | Needs |
 |---|---|---|
-| Booking SQL (slots, double-booking, cancel rules) | `uv run --with pytest --with "psycopg[binary]" pytest tests` | Postgres container |
-| Guardrail and call-log logic | same command | nothing |
+| Everything below except the evals | `python scripts/dev.py test` | Postgres container |
+| Database rules (booking, admin actions, API input, migrations) | `python scripts/dev.py test tests` | Postgres container |
+| Workflow invariants, API spec and tool reference drift | same | nothing extra |
+| Guardrail and call-log logic | `python scripts/dev.py test bot` | nothing |
+| Dashboard helpers, structure and policy | `python scripts/dev.py test dashboard` | Node 22+ |
 | Behavioural evals (scripted conversations in text mode) | `cd bot && uv run pipecat eval run evals/receptionist.yaml -v --logs-dir ../logs/evals` | bot running, n8n up, Groq key |
 
 The evals drive the real bot, tools and database. Remove test rows afterwards with
