@@ -19,6 +19,7 @@ Pipecat bot (bot/server)
    +-- MCP over HTTP (bearer token) --> n8n "Clinic MCP Tools"
    |                                      find_slots, book_appointment,
    |                                      list_my_appointments, cancel_appointment,
+   |                                      reschedule_appointment,
    |                                      request_callback, search_clinic_docs
    |                                          |
    |                                          +--> Postgres + pgvector

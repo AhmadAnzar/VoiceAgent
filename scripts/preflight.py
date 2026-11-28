@@ -72,7 +72,7 @@ async def main() -> int:
                 tools = await asyncio.wait_for(mcp.tools(), timeout=15)
                 names = sorted(t.name for t in tools.standard_tools)
                 await mcp.close()
-                expected = {"find_slots", "book_appointment", "list_my_appointments", "cancel_appointment", "request_callback", "search_clinic_docs"}
+                expected = {"find_slots", "book_appointment", "list_my_appointments", "cancel_appointment", "reschedule_appointment", "request_callback", "search_clinic_docs"}
                 gone = expected - set(names)
                 record("PASS" if not gone else "FAIL", "MCP tools", f"{len(names)} tools" + (f"; missing {sorted(gone)}" if gone else ""))
             except Exception as e:
