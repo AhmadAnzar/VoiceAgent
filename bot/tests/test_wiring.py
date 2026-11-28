@@ -12,8 +12,8 @@ from pipecat.services.sarvam.tts import SarvamTTSService
 
 from voiceagent import config, providers, tools
 from voiceagent.calllog import CallRecorder
+from voiceagent.languages import ENGLISH
 from voiceagent.observers import build_observers
-from voiceagent.prompts import APOLOGY, FILLERS
 from voiceagent.session import is_eval_transport
 
 KEYS = [
@@ -118,7 +118,7 @@ def test_the_filler_is_spoken_once_per_burst_of_tool_calls():
     asyncio.run(handler(None, []))
     asyncio.run(handler(None, []))  # a second call straight away must stay quiet
     assert len(tts.frames) == 1
-    assert isinstance(tts.frames[0], TTSSpeakFrame) and tts.frames[0].text in FILLERS
+    assert isinstance(tts.frames[0], TTSSpeakFrame) and tts.frames[0].text in ENGLISH.fillers
 
 
 def test_the_filler_can_be_switched_off(monkeypatch):
@@ -151,7 +151,7 @@ def test_an_llm_failure_triggers_one_spoken_apology_per_outage():
     fire(errors, "on_error", event("GroqLLMService#0"))
     fire(errors, "on_error", event("GroqLLMService#0"))
     fire(errors, "on_error", event("GroqSTTService#0"))
-    assert len(tts.frames) == 1 and tts.frames[0].text == APOLOGY
+    assert len(tts.frames) == 1 and tts.frames[0].text == ENGLISH.apology
 
 
 def test_no_apology_is_attempted_when_speech_output_itself_failed():

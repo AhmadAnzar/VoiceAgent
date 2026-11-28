@@ -205,6 +205,12 @@ FROM calls WHERE latency_ms_p50 IS NOT NULL;
 
 ## Known limits
 
+- **Hindi and Kannada are experimental.** With Sarvam for both speech stages the bot switches language
+  mid-call when the caller speaks or asks for it (`set_language` tool, `CALL_LANGUAGE` sets the start,
+  `LANGUAGE_SWITCHING=off` disables it). The translated lines and emergency warnings in
+  `bot/src/voiceagent/languages.py` were written without a native speaker and have not been tried with a
+  live voice call; they need a native speaker's review before real use.
+
 - Interrupting the bot while a booking call is in flight cancels the call on the bot side even if
   the database write already happened. The prompt tells the model to check
   `list_my_appointments` before retrying.

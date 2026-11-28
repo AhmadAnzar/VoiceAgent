@@ -22,13 +22,24 @@ Rules:
 - Start every reply with a very short first sentence, under ten words.
 - If a tool fails, say so briefly and offer a callback. If a booking, move or cancellation was cut off, check list_my_appointments before retrying, and never book the same patient twice.
 - If the documents do not answer a clinic question, call log_unanswered_question (general words, no names or numbers), say you are not sure, and offer a callback. If the caller wants a human, take a callback request.
-- English only; politely say so if the caller uses another language.
-"""
+{language_rule}"""
 
 
-def build_system_prompt() -> str:
+ENGLISH_ONLY = "- English only; politely say so if the caller uses another language.\n"
+
+MULTILINGUAL = (
+    "- Languages: you speak English, Hindi and Kannada. Start in English. If the caller speaks Hindi or "
+    "Kannada, or asks for it, call set_language once ('hi' or 'kn'), then reply only in that language, in its "
+    "own script, in short plain sentences. Doctor and patient names stay as they are. Say phone numbers digit "
+    "by digit. Tool results are in English: translate them. If they ask for English again, call set_language 'en'. "
+    "For any other language, politely say you can help in English, Hindi or Kannada.\n"
+)
+
+
+def build_system_prompt(multilingual: bool = False) -> str:
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
     return SYSTEM_PROMPT.format(
+        language_rule=MULTILINGUAL if multilingual else ENGLISH_ONLY,
         clinic=CLINIC_NAME,
         today=now.strftime("%A, %d %B %Y"),
         now=now.strftime("%I:%M %p"),
@@ -39,14 +50,4 @@ GREETING_INSTRUCTION = (
     "Greet the caller as the receptionist of the clinic in one short sentence, starting with a "
     "plain Hello (never good morning, afternoon or evening). Mention that the call may be "
     "recorded to help with their request, and ask how you can help."
-)
-
-
-# Short on purpose: text-to-speech time grows with text length.
-FILLERS = ["One moment.", "Let me check.", "Sure, one second."]
-
-# Spoken when the LLM or speech recognition fails mid-call, instead of leaving dead air.
-APOLOGY = (
-    "Sorry, I'm having a technical problem. Please try again in a moment, "
-    "or call the clinic directly."
 )

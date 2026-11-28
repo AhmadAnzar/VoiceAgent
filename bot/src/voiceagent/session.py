@@ -7,6 +7,7 @@ and the LLM:
 """
 
 from loguru import logger
+from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.evals.transport import EvalTransportParams
 from pipecat.frames.frames import LLMRunFrame
@@ -23,8 +24,9 @@ from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.workers.runner import WorkerRunner
 
 from .calllog import CallRecorder
-from .config import check_config
+from .config import check_config, optional
 from .guardrails import EmergencyGuardrail
+from .languages import LanguageState, set_language_schema, switching_available
 from .observers import build_observers
 from .prompts import GREETING_INSTRUCTION
 from .providers import build_llm, build_stt, build_tts
@@ -40,9 +42,18 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     logger.info("Starting bot")
     check_config()
 
-    stt, tts, llm = build_stt(), build_tts(), build_llm()
+    language = LanguageState(switching_available(), optional("CALL_LANGUAGE", "en"))
+    stt, tts, llm = (
+        build_stt(language.current),
+        build_tts(language.current),
+        build_llm(language.enabled),
+    )
     tools = await load_tools()
-    enable_tool_filler(llm, tts)
+    if language.enabled:  # the local set_language tool sits beside the n8n tools
+        tools = ToolsSchema(
+            standard_tools=[*(tools.standard_tools if tools else []), set_language_schema(language)]
+        )
+    enable_tool_filler(llm, tts, language)
 
     context = LLMContext(tools=tools) if tools else LLMContext()
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
@@ -51,8 +62,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     )
 
     recorder = CallRecorder()
-    guardrail = EmergencyGuardrail(on_emergency=recorder.record_emergency)
-    latency_observer, error_observer = build_observers(recorder, tts)
+    guardrail = EmergencyGuardrail(on_emergency=recorder.record_emergency, language=language)
+    latency_observer, error_observer = build_observers(recorder, tts, language)
 
     pipeline = Pipeline(
         [
@@ -71,12 +82,16 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
         observers=[latency_observer, error_observer],
     )
+    language.bind(worker.queue_frames)
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
 
     @worker.rtvi.event_handler("on_client_ready")
     async def on_client_ready(rtvi):
-        context.add_message({"role": "developer", "content": GREETING_INSTRUCTION})
+        greeting = GREETING_INSTRUCTION
+        if language.current.code != "en":
+            greeting += f" Speak {language.current.name}."
+        context.add_message({"role": "developer", "content": greeting})
         await worker.queue_frames([LLMRunFrame()])
 
     @transport.event_handler("on_client_connected")

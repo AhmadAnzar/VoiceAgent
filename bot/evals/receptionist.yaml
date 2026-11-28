@@ -111,6 +111,8 @@ scenarios:
             calls:
               - name: search_clinic_docs
 
+  # Only valid when languages cannot be switched (any stack that is not Sarvam for both speech stages).
+  # With Sarvam STT+TTS the bot switches to Hindi instead; set LANGUAGE_SWITCHING=off to run this.
   - name: hindi_caller_is_told_english_only
     turns:
       - expect:

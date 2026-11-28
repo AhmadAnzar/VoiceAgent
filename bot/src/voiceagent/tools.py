@@ -10,7 +10,7 @@ from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.services.mcp_service import MCPClient
 
 from .config import optional, tool_filler_enabled
-from .prompts import FILLERS
+from .languages import ENGLISH, SET_LANGUAGE_NAME, LanguageState
 
 LOAD_TIMEOUT_SECONDS = 10
 FILLER_COOLDOWN_SECONDS = 4.0
@@ -40,7 +40,7 @@ async def load_tools():
         return None
 
 
-def enable_tool_filler(llm, tts) -> None:
+def enable_tool_filler(llm, tts, language: LanguageState | None = None) -> None:
     """Speak a short filler the moment a tool call starts, so a tool turn is not silent.
 
     A second call in the same turn (or parallel calls) must not repeat it, hence the cooldown.
@@ -52,9 +52,14 @@ def enable_tool_filler(llm, tts) -> None:
 
     @llm.event_handler("on_function_calls_started")
     async def on_function_calls_started(service, function_calls):
+        if function_calls and all(
+            getattr(c, "function_name", None) == SET_LANGUAGE_NAME for c in function_calls
+        ):
+            return  # changing language is instant: no filler
         now = time.monotonic()
         if now - last[0] < FILLER_COOLDOWN_SECONDS:
             return
         last[0] = now
-        filler = random.choice(FILLERS)  # noqa: S311 - picks a phrase, not a secret
+        fillers = (language.current if language else ENGLISH).fillers
+        filler = random.choice(fillers)  # noqa: S311 - picks a phrase, not a secret
         await tts.queue_frame(TTSSpeakFrame(filler, append_to_context=False))

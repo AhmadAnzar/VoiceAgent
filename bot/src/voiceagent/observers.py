@@ -8,12 +8,12 @@ from pipecat.observers.error_observer import ErrorObserver
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 
 from .calllog import CallRecorder
-from .prompts import APOLOGY
+from .languages import ENGLISH, LanguageState
 
 APOLOGY_COOLDOWN_SECONDS = 20.0
 
 
-def build_observers(recorder: CallRecorder, tts):
+def build_observers(recorder: CallRecorder, tts, language: LanguageState | None = None):
     """Returns (latency_observer, error_observer), already wired to the recorder and the voice."""
     latency = UserBotLatencyObserver()
     errors = ErrorObserver()
@@ -40,6 +40,10 @@ def build_observers(recorder: CallRecorder, tts):
         if now - last_apology[0] < APOLOGY_COOLDOWN_SECONDS:
             return  # one apology per outage, not one per failed request
         last_apology[0] = now
-        await tts.queue_frame(TTSSpeakFrame(APOLOGY, append_to_context=False))
+        await tts.queue_frame(
+            TTSSpeakFrame(
+                (language.current if language else ENGLISH).apology, append_to_context=False
+            )
+        )
 
     return latency, errors

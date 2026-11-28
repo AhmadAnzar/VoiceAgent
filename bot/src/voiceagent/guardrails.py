@@ -23,6 +23,8 @@ from loguru import logger
 from pipecat.frames.frames import Frame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from .languages import ENGLISH, LanguageState, script_language
+
 _ENGLISH = re.compile(
     r"""\b(
         # chest / heart
@@ -89,11 +91,6 @@ _INDIC_TERMS = [
     "ಸಾಯಬೇಕು",
 ]
 
-EMERGENCY_MESSAGE = (
-    "This sounds like an emergency. Please call one one two right now, or go to the "
-    "nearest emergency room. I can't help with emergencies, and the clinic has been alerted."
-)
-
 
 def _normalise(text: str) -> str:
     text = unicodedata.normalize("NFKC", text)
@@ -113,11 +110,25 @@ class EmergencyGuardrail(FrameProcessor):
 
     `on_emergency(text)` is awaited with the caller's words so the call log can record them,
     since the swallowed transcript never reaches the LLM context.
+
+    The warning is spoken in the language the caller used (judged by script), or the call's
+    current language. If that differs and languages can be switched, speech is switched first,
+    in order, so the warning is spoken in the right voice.
     """
 
-    def __init__(self, on_emergency=None, **kwargs):
+    def __init__(self, on_emergency=None, language: LanguageState | None = None, **kwargs):
         super().__init__(**kwargs)
         self._on_emergency = on_emergency
+        self._language = language
+
+    async def _warning_for(self, text: str) -> str:
+        state = self._language
+        if state is None or not state.enabled:
+            return ENGLISH.emergency
+        spoken = script_language(text)
+        if spoken and spoken != state.current.code:
+            await state.switch(spoken, push_tts=self.push_frame)
+        return state.current.emergency
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -129,6 +140,6 @@ class EmergencyGuardrail(FrameProcessor):
             logger.warning(f"EMERGENCY phrase detected: {frame.text!r}")
             if self._on_emergency:
                 await self._on_emergency(frame.text)
-            await self.push_frame(TTSSpeakFrame(EMERGENCY_MESSAGE))
+            await self.push_frame(TTSSpeakFrame(await self._warning_for(frame.text)))
             return  # swallow: the LLM must not answer an emergency
         await self.push_frame(frame, direction)
