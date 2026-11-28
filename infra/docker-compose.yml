@@ -45,7 +45,7 @@ services:
       N8N_PERSONALIZATION_ENABLED: "false"
     volumes:
       - n8n_data:/home/node/.n8n
-      - ../n8n:/workflows
+      - ../n8n/workflows:/workflows
 
 volumes:
   pg_data:
