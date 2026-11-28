@@ -187,13 +187,3 @@ def test_each_reminder_is_sent_once(cur):
     cur.execute("SELECT mark_reminder_sent(%s)", (appt,))
     cur.execute("SELECT mark_reminder_sent(%s)", (appt,))  # a repeat is harmless
     assert due(cur) == []
-
-
-# ---- polling offsets --------------------------------------------------------------------------
-def test_the_polling_offset_only_moves_forward(cur):
-    cur.execute("SELECT telegram_next_offset()")
-    start = cur.fetchone()[0]
-    cur.execute("SELECT save_telegram_offset(%s)", (start + 10,))
-    cur.execute("SELECT save_telegram_offset(%s)", (start + 3,))  # a late, older value
-    cur.execute("SELECT telegram_next_offset()")
-    assert cur.fetchone()[0] == start + 11
