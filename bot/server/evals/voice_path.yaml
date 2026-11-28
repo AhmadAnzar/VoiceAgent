@@ -18,3 +18,18 @@ scenarios:
           - event: tts_response
             within_ms: 60000
             text_contains: emergency
+
+  - name: conversation_continues_after_the_emergency_message
+    turns:
+      - expect:
+          - event: response
+            within_ms: 90000
+      - user: "I have severe chest pain and I can't breathe."
+        expect:
+          - event: tts_response
+            within_ms: 60000
+            text_contains: emergency
+      - user: "Sorry, that was a mistake. What are your opening hours on Saturday?"
+        expect:
+          - event: response
+            within_ms: 90000
