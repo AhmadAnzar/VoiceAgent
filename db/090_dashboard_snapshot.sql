@@ -31,6 +31,13 @@ CREATE OR REPLACE FUNCTION dashboard_snapshot() RETURNS json AS $$
         WHERE status = 'open' ORDER BY created_at DESC LIMIT 20
       ) t), '[]'::json),
 
+    'unanswered', COALESCE((
+      SELECT json_agg(row_to_json(t) ORDER BY t.times_asked DESC, t.last_asked_at DESC) FROM (
+        SELECT id, question, times_asked, first_asked_at, last_asked_at
+        FROM unanswered_questions WHERE status = 'open'
+        ORDER BY times_asked DESC, last_asked_at DESC LIMIT 10
+      ) t), '[]'::json),
+
     'calls', COALESCE((
       SELECT json_agg(row_to_json(t) ORDER BY t.started_at DESC) FROM (
         SELECT id, started_at, duration_s, outcome, summary, transcript, latency_ms_p50, latency_ms_p95
@@ -66,7 +73,8 @@ CREATE OR REPLACE FUNCTION dashboard_snapshot() RETURNS json AS $$
         'bookings', (SELECT count(*) FROM appointments WHERE created_at > now() - interval '7 days'),
         'cancellations', (SELECT count(*) FROM appointments
                           WHERE status = 'cancelled' AND created_at > now() - interval '7 days'),
-        'open_callbacks', (SELECT count(*) FROM callbacks WHERE status = 'open')
+        'open_callbacks', (SELECT count(*) FROM callbacks WHERE status = 'open'),
+        'open_unanswered', (SELECT count(*) FROM unanswered_questions WHERE status = 'open')
       ) FROM calls WHERE started_at > now() - interval '7 days'
     )
   );

@@ -13,6 +13,7 @@ DECLARE
   v_emerg     int;
   v_median    numeric;
   v_callbacks int;
+  v_unanswered int;
   v_tomorrow  int;
   v_out       text;
   r           record;
@@ -39,6 +40,7 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM appointments c WHERE c.rescheduled_from = a.id);
 
   SELECT count(*) INTO v_callbacks FROM callbacks WHERE status = 'open';
+  SELECT count(*) INTO v_unanswered FROM unanswered_questions WHERE status = 'open';
 
   SELECT count(*) INTO v_tomorrow FROM appointments
    WHERE status = 'booked' AND (starts_at AT TIME ZONE 'Asia/Kolkata')::date = v_today + 1;
@@ -60,7 +62,11 @@ BEGIN
     v_out := v_out || 'EMERGENCIES FLAGGED: ' || v_emerg || E'\n';
   END IF;
 
-  v_out := v_out || 'Open callback requests: ' || v_callbacks || E'\n\n';
+  v_out := v_out || 'Open callback requests: ' || v_callbacks || E'\n';
+  IF v_unanswered > 0 THEN
+    v_out := v_out || 'Questions the assistant could not answer: ' || v_unanswered || E' (see the dashboard)\n';
+  END IF;
+  v_out := v_out || E'\n';
 
   IF v_tomorrow = 0 THEN
     v_out := v_out || 'Tomorrow: no appointments booked yet.';
