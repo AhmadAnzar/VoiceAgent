@@ -197,6 +197,32 @@
       "parameters": {
         "model": "nomic-embed-text:latest"
       }
+    },
+    {
+      "id": "tool-reschedule_appointment",
+      "name": "reschedule_appointment",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        600,
+        150
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Move an upcoming appointment to a new slot in one safe step: it books the new time and cancels the old one, or does neither. Use it instead of book plus cancel. Needs the appointment_id from list_my_appointments, the booking's phone and a starts_at from find_slots. Only after the caller confirms.",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT id AS appointment_id, doctor_id, patient_name, trim(to_char(starts_at AT TIME ZONE 'Asia/Kolkata', 'FMDay DD FMMonth, FMHH12:MI AM')) AS spoken FROM reschedule_appointment($1::int, $2::text, $3::timestamptz, NULLIF($4::int, 0))",
+        "options": {
+          "queryReplacement": "={{ [ $fromAI('appointment_id', 'appointment_id to move', 'number'), $fromAI('phone', '10 digit mobile number of the booking', 'string'), $fromAI('new_starts_at', 'starts_at of the new slot, exactly as returned by find_slots', 'string'), $fromAI('doctor_id', '0 keeps the same doctor, or 1 Dr. Meera Rao, 2 Dr. Arjun Shetty', 'number', 0) ] }}"
+        }
+      }
     }
   ],
   "connections": {
@@ -272,6 +298,17 @@
           {
             "node": "search_clinic_docs",
             "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "reschedule_appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
             "index": 0
           }
         ]
