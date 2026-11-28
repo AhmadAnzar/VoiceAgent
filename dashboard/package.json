@@ -1,0 +1,10 @@
+{
+  "name": "clinic-dashboard",
+  "private": true,
+  "type": "module",
+  "description": "Owner dashboard: a static page built from ES modules, with no build step and no dependencies.",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}
