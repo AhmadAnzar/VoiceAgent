@@ -4,5 +4,5 @@
 $root = Split-Path -Parent $PSScriptRoot
 New-Item -ItemType Directory -Force -Path "$root\logs" | Out-Null
 $env:PYTHONUTF8 = "1"
-Set-Location "$root\bot\server"
+Set-Location "$root\bot"
 uv run bot.py 2>&1 | Tee-Object -FilePath "$root\logs\bot.log"

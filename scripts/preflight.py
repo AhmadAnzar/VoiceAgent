@@ -1,8 +1,8 @@
 """Preflight check: is everything a voice call depends on up and working?
 
-    cd bot/server && uv run python ../../scripts/preflight.py
+    cd bot && uv run python ../scripts/preflight.py
 
-Reads bot/server/.env itself and never prints a secret. Exit code 1 if anything FAILs.
+Reads bot/.env itself and never prints a secret. Exit code 1 if anything FAILs.
 WARN means the call may still work but something is off (e.g. the bot is not running yet).
 """
 
@@ -15,7 +15,7 @@ import httpx
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent.parent
-ENV = {k: v for k, v in dotenv_values(ROOT / "bot" / "server" / ".env").items() if v}
+ENV = {k: v for k, v in dotenv_values(ROOT / "bot" / ".env").items() if v}
 N8N = "http://localhost:5678"
 results: list[tuple[str, str, str]] = []
 
@@ -28,7 +28,7 @@ def record(status: str, name: str, detail: str = "") -> None:
 def need(*keys: str) -> bool:
     missing = [k for k in keys if k not in ENV]
     if missing:
-        record("FAIL", "bot/server/.env", f"missing {', '.join(missing)}")
+        record("FAIL", "bot/.env", f"missing {', '.join(missing)}")
     return not missing
 
 
@@ -120,7 +120,7 @@ async def main() -> int:
             r = await http.get("http://localhost:7860/client/")
             record("PASS" if r.status_code == 200 else "WARN", "bot server", "http://localhost:7860/client/")
         except Exception:
-            record("WARN", "bot server not running", "start it: cd bot/server && uv run bot.py")
+            record("WARN", "bot server not running", "start it: cd bot && uv run bot.py")
 
     return finish()
 

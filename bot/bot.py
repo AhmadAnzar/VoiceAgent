@@ -1,0 +1,16 @@
+"""Entry point for the Pipecat runner.
+
+    uv run bot.py        # then open http://localhost:7860/client/
+
+The runner looks for a `bot(runner_args)` function in this file. All the logic lives in the
+`voiceagent` package under src/; this file only exposes that function and starts the runner.
+"""
+
+from voiceagent.session import bot
+
+__all__ = ["bot"]
+
+if __name__ == "__main__":
+    from pipecat.runner.run import main
+
+    main()

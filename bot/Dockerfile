@@ -9,11 +9,13 @@ ENV UV_LINK_MODE=copy
 # Uncomment if you wish to print a summary of the features available in the base image
 # ENV PCC_LOG_FEATURES_SUMMARY=true
 
-# Install the project's dependencies using the lockfile and settings
+# Install the third-party dependencies using the lockfile (the app itself is copied below)
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --locked --no-install-project --no-dev
 
-# Copy the application code
+# Copy the application: the voiceagent package and the runner entry point
+COPY ./src src
 COPY ./bot.py bot.py
+ENV PYTHONPATH=/app/src

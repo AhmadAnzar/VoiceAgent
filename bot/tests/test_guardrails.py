@@ -1,13 +1,8 @@
 """Unit tests for the deterministic emergency guardrail (no network, no services)."""
 
-import pathlib
-import sys
-
 import pytest
 
-sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "bot" / "server"))
-
-from guardrails import is_emergency  # noqa: E402
+from voiceagent.guardrails import is_emergency
 
 
 @pytest.mark.parametrize(

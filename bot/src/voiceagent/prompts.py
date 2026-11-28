@@ -39,3 +39,13 @@ GREETING_INSTRUCTION = (
     "plain Hello (never good morning, afternoon or evening). Mention that the call may be "
     "recorded to help with their request, and ask how you can help."
 )
+
+
+# Short on purpose: text-to-speech time grows with text length.
+FILLERS = ["One moment.", "Let me check.", "Sure, one second."]
+
+# Spoken when the LLM or speech recognition fails mid-call, instead of leaving dead air.
+APOLOGY = (
+    "Sorry, I'm having a technical problem. Please try again in a moment, "
+    "or call the clinic directly."
+)

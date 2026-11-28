@@ -1,7 +1,7 @@
 [project]
-name = "bot"
+name = "voiceagent"
 version = "0.1.0"
-description = "Voice AI bot built with Pipecat"
+description = "Voice receptionist for small clinics: a Pipecat bot whose tools are n8n workflows"
 # onnxruntime, a pipecat-ai dependency, has no Python 3.15 wheels yet.
 requires-python = ">=3.11,<3.15"
 dependencies = [
@@ -9,13 +9,28 @@ dependencies = [
     "pipecatcloud",
 ]
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voiceagent"]
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.404,<2",
+    "pytest>=8",
     "ruff>=0.12.11,<1",
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pyright]
+include = ["src", "tests", "bot.py"]
+
 [tool.ruff]
 line-length = 100
+src = ["src"]
 [tool.ruff.lint]
 select = ["I", "UP"]

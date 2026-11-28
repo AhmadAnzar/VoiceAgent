@@ -72,6 +72,11 @@ class CallRecorder:
         self.emergency = False
         self.emergency_utterances: list[str] = []
 
+    async def record_emergency(self, text: str) -> None:
+        """Called by the guardrail. The phrase never reaches the LLM, so it is kept here."""
+        self.emergency = True
+        self.emergency_utterances.append(text)
+
     def add_latency(self, seconds: float) -> None:
         self.latencies_s.append(seconds)
 

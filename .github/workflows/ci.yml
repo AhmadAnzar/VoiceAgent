@@ -41,15 +41,23 @@ jobs:
           grep -q "database is up to date" second_run.txt
 
       - name: Install bot dependencies
-        working-directory: bot/server
+        working-directory: bot
         run: uv sync
 
       - name: Lint
-        working-directory: bot/server
+        working-directory: bot
         run: |
           uv run ruff check .
           uv run ruff format --check .
 
-      - name: Unit and SQL tests
-        working-directory: bot/server
-        run: uv run --with pytest --with "psycopg[binary]" pytest ../../tests -v
+      - name: Type check
+        working-directory: bot
+        run: uv run pyright
+
+      - name: Bot unit tests
+        working-directory: bot
+        run: uv run pytest -v
+
+      - name: Database and n8n workflow tests
+        working-directory: bot
+        run: uv run --with "psycopg[binary]" pytest ../tests -v

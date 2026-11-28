@@ -1,11 +1,8 @@
 """Unit tests for call outcome and latency summarising (no network)."""
 
-import pathlib
-import sys
+import pytest
 
-sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "bot" / "server"))
-
-from calllog import CallRecorder, percentile  # noqa: E402
+from voiceagent.calllog import CallRecorder, percentile, tool_succeeded
 
 
 def msgs(*pairs):
@@ -14,7 +11,11 @@ def msgs(*pairs):
 
 def tool_round(name, result, call_id="c1"):
     return [
-        {"role": "assistant", "content": None, "tool_calls": [{"id": call_id, "function": {"name": name, "arguments": "{}"}}]},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [{"id": call_id, "function": {"name": name, "arguments": "{}"}}],
+        },
         {"role": "tool", "tool_call_id": call_id, "content": result},
     ]
 
@@ -23,8 +24,9 @@ def test_percentile_basics():
     assert percentile([], 50) is None
     assert percentile([1.2], 95) == 1200
     values = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 2.5]
-    assert 850 <= percentile(values, 50) <= 950
-    assert percentile(values, 95) > 1300
+    median, slow = percentile(values, 50), percentile(values, 95)
+    assert median is not None and 850 <= median <= 950
+    assert slow is not None and slow > 1300
 
 
 def test_booked_outcome_and_transcript():
@@ -73,11 +75,6 @@ def test_latency_percentiles_in_payload():
     p = r.build_payload(msgs(("user", "hi")))
     assert p["latency_ms_p50"] == 950
     assert p["latency_ms_p95"] >= 1300
-
-
-import pytest  # noqa: E402
-
-from calllog import tool_succeeded  # noqa: E402
 
 
 @pytest.mark.parametrize(
