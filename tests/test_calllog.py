@@ -73,3 +73,48 @@ def test_latency_percentiles_in_payload():
     p = r.build_payload(msgs(("user", "hi")))
     assert p["latency_ms_p50"] == 950
     assert p["latency_ms_p95"] >= 1300
+
+
+import pytest  # noqa: E402
+
+from calllog import tool_succeeded  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        '{"success": false, "message": "slot taken"}',
+        "Unauthorized",
+        "Request timed out",
+        "Slot unavailable: that time is not open",
+        '{"error": "boom"}',
+        "HTTP 500 Internal Server Error",
+        "",
+        "NodeOperationError: slot_unavailable: that slot was just taken",
+    ],
+)
+def test_failure_shapes_are_never_counted_as_booked(result):
+    assert not tool_succeeded("book_appointment", result)
+    r = CallRecorder()
+    m = msgs(("user", "book it")) + tool_round("book_appointment", result)
+    assert r.build_payload(m)["outcome"] == "other"
+
+
+def test_each_write_tool_needs_its_own_success_marker():
+    assert tool_succeeded("book_appointment", '[{"appointment_id":7}]')
+    assert tool_succeeded("cancel_appointment", '[{"appointment_id":7,"status":"cancelled"}]')
+    assert tool_succeeded("request_callback", '[{"callback_id":3}]')
+    assert not tool_succeeded("cancel_appointment", '[{"appointment_id":7,"status":"booked"}]')
+    assert not tool_succeeded("request_callback", '[{"id":3}]')
+    assert tool_succeeded("find_slots", "[]")
+    assert not tool_succeeded("find_slots", "Service unavailable")
+
+
+def test_emergency_phrase_is_recorded_even_though_the_llm_never_saw_it():
+    r = CallRecorder()
+    r.emergency = True
+    r.emergency_utterances.append("I have severe chest pain")
+    p = r.build_payload(msgs(("assistant", "Hello, how can I help?")))
+    assert p["outcome"] == "emergency"
+    assert "I have severe chest pain" in p["transcript"]
+    assert p["turns"] == 1

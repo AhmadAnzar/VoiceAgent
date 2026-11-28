@@ -23,6 +23,26 @@ _OUTCOME_BY_TOOL = [
 ]
 
 
+# What a successful result of each tool must contain. A failure from n8n arrives as plain text
+# such as "NodeOperationError: slot_unavailable ...", which contains none of these.
+_SUCCESS_MARKER = {
+    "book_appointment": '"appointment_id"',
+    "cancel_appointment": '"cancelled"',
+    "request_callback": '"callback_id"',
+}
+
+
+def tool_succeeded(name: str, body: str) -> bool:
+    """True only if the tool result positively looks like a success."""
+    body = body.strip()
+    if not body or "NodeOperationError" in body:
+        return False
+    marker = _SUCCESS_MARKER.get(name)
+    if marker:
+        return marker in body
+    return body[:1] in ("[", "{") and '"error"' not in body[:200].lower()
+
+
 def _text(content) -> str:
     """Flatten an LLM message `content` (string or list of parts) to plain text."""
     if isinstance(content, str):
@@ -48,6 +68,7 @@ class CallRecorder:
         self._t0 = time.monotonic()
         self.latencies_s: list[float] = []  # caller stopped speaking -> bot started speaking
         self.emergency = False
+        self.emergency_utterances: list[str] = []
 
     def add_latency(self, seconds: float) -> None:
         self.latencies_s.append(seconds)
@@ -75,9 +96,11 @@ class CallRecorder:
                     lines.append(f"Receptionist: {said}")
             elif role == "tool":
                 name = calls.get(m.get("tool_call_id", ""), "")
-                body = _text(m.get("content"))
-                if name and "NodeOperationError" not in body and "Error" not in body[:40]:
+                if name and tool_succeeded(name, _text(m.get("content"))):
                     ok_tools.add(name)
+
+        for said in self.emergency_utterances:
+            lines.append(f"Caller (emergency phrase, not sent to the assistant): {said.strip()}")
 
         if self.emergency:
             outcome = "emergency"
@@ -91,7 +114,7 @@ class CallRecorder:
             "duration_s": round(time.monotonic() - self._t0),
             "outcome": outcome,
             "transcript": "\n".join(lines),
-            "turns": user_turns,
+            "turns": user_turns + len(self.emergency_utterances),
             "latency_ms_p50": percentile(self.latencies_s, 50),
             "latency_ms_p95": percentile(self.latencies_s, 95),
         }
