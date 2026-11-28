@@ -154,6 +154,18 @@ cd bot && uv run python ../scripts/telegram_poller.py
 It uses the same Telegram bot as the owner alerts; the owner's own chat is never answered as a patient.
 Wrong codes lock a chat out for ten minutes. Not yet tried with a real phone.
 
+## Making the bot reachable from outside (access code and call cap)
+
+Locally the bot needs no protection and is never affected by it. If it is ever put behind a tunnel or
+proxy, set `ACCESS_CODE` (8+ characters) in `bot/.env`. Visitors then need the link
+`https://your-host/enter?code=YOUR_CODE` once, which gives their browser a cookie (a keyed hash, never
+the code); everyone else gets a "private" page. `DAILY_CALL_CAP` (default 50) limits new calls per India-time
+day for those visitors, and survives restarts. A tunnel connects from the same machine, so the gate
+recognises tunnelled traffic by its proxy headers rather than its address. Twenty wrong codes in ten minutes
+pause code entry. This keeps casual strangers from spending your credits; it is not strong security (anyone
+with the link and code is in), and the cookie is only sent to the bot's own site, so a website that embeds the
+widget must share its registrable domain (for example `www.x.me` and `voice.x.me`).
+
 ## Website widget
 
 `widget/widget.js` adds a "Talk to us" button to any web page and opens the bot in a panel on that

@@ -11,6 +11,10 @@ from voiceagent.session import bot
 __all__ = ["bot"]
 
 if __name__ == "__main__":
-    from pipecat.runner.run import main
+    from pipecat.runner.run import app, main
 
+    from voiceagent.access import install
+
+    # the access code and daily cap; only active when ACCESS_CODE is set (see voiceagent/access.py)
+    install(app)
     main()
