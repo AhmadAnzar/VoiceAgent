@@ -31,6 +31,7 @@ from mcp.client.session_group import StreamableHttpParameters
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.evals.transport import EvalTransportParams
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.observers.error_observer import ErrorObserver
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -61,6 +62,20 @@ load_dotenv(override=False)
 
 # Short on purpose: text-to-speech time grows with text length.
 FILLERS = ["One moment.", "Let me check.", "Sure, one second."]
+
+# Spoken when the LLM or speech recognition fails mid-call, instead of leaving dead air.
+APOLOGY = (
+    "Sorry, I'm having a technical problem. Please try again in a moment, "
+    "or call the clinic directly."
+)
+
+
+def env(name: str) -> str:
+    """A required setting. Raises a clear error instead of passing None into a service."""
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"Missing setting {name} in bot/server/.env")
+    return value
 
 
 def check_config() -> None:
@@ -102,12 +117,12 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         # Pinned to Indian English: auto-detect ("unknown") mis-fired on short English
         # utterances. Remove `language` to re-enable auto-detect for Hindi/Kannada.
         stt = SarvamSTTService(
-            api_key=os.getenv("SARVAM_API_KEY"),
+            api_key=env("SARVAM_API_KEY"),
             settings=SarvamSTTService.Settings(language=Language.EN_IN),
         )
     else:
         stt = GroqSTTService(
-            api_key=os.getenv("GROQ_API_KEY"),
+            api_key=env("GROQ_API_KEY"),
             settings=GroqSTTService.Settings(language=Language.EN),
         )
 
@@ -118,20 +133,20 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         )
     elif tts_provider == "sarvam":
         tts = SarvamTTSService(
-            api_key=os.getenv("SARVAM_API_KEY"),
-            settings=SarvamTTSService.Settings(voice=os.getenv("SARVAM_VOICE_ID")),
+            api_key=env("SARVAM_API_KEY"),
+            settings=SarvamTTSService.Settings(voice=env("SARVAM_VOICE_ID")),
         )
     else:
         tts = GroqTTSService(
-            api_key=os.getenv("GROQ_API_KEY"),
+            api_key=env("GROQ_API_KEY"),
             settings=GroqTTSService.Settings(voice=os.getenv("GROQ_TTS_VOICE", "autumn")),
         )
 
     # LLM service
     llm = GroqLLMService(
-        api_key=os.getenv("GROQ_API_KEY"),
+        api_key=env("GROQ_API_KEY"),
         settings=GroqLLMService.Settings(
-            model=os.getenv("GROQ_MODEL"),
+            model=env("GROQ_MODEL"),
             reasoning_effort="low",  # gpt-oss: keeps first-token latency voice-friendly
             system_instruction=build_system_prompt(),
         ),
@@ -164,7 +179,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             if now - last_filler[0] < 4.0:
                 return
             last_filler[0] = now
-            await tts.queue_frame(TTSSpeakFrame(random.choice(FILLERS), append_to_context=False))
+            filler = random.choice(FILLERS)  # noqa: S311 - picks a phrase, not a secret
+            await tts.queue_frame(TTSSpeakFrame(filler, append_to_context=False))
 
     context = LLMContext(tools=tools) if tools else LLMContext()
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
@@ -181,6 +197,22 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     guardrail = EmergencyGuardrail(on_emergency=on_emergency)
 
     latency_observer = UserBotLatencyObserver()
+
+    error_observer = ErrorObserver()
+    last_apology = [0.0]
+
+    @error_observer.event_handler("on_error")
+    async def on_error(observer, event):
+        logger.error(
+            f"Pipeline error from {event.processor} ({event.category}): {event.message[:200]}"
+        )
+        if "TTS" in event.processor:
+            return  # if speech output itself is failing, an apology could not be spoken
+        now = time.monotonic()
+        if now - last_apology[0] < 20.0:
+            return  # one apology per outage, not one per failed request
+        last_apology[0] = now
+        await tts.queue_frame(TTSSpeakFrame(APOLOGY, append_to_context=False))
 
     @latency_observer.event_handler("on_latency_measured")
     async def on_latency_measured(observer, latency_seconds):
@@ -212,7 +244,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             enable_metrics=True,
             enable_usage_metrics=True,
         ),
-        observers=[latency_observer],
+        observers=[latency_observer, error_observer],
     )
 
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)

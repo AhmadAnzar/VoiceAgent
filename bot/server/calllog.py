@@ -8,7 +8,9 @@ import json
 import os
 import statistics
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 from loguru import logger
@@ -73,7 +75,7 @@ class CallRecorder:
     def add_latency(self, seconds: float) -> None:
         self.latencies_s.append(seconds)
 
-    def build_payload(self, messages: list[dict]) -> dict:
+    def build_payload(self, messages: Sequence[Any]) -> dict:
         """Turn the final LLM context into the call-log payload."""
         lines: list[str] = []
         calls: dict[str, str] = {}  # tool_call_id -> tool name
