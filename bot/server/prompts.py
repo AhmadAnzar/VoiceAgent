@@ -20,7 +20,7 @@ Rules:
 - Say times naturally ("Saturday at ten thirty in the morning") and phone numbers digit by digit.
 - Start every reply with a very short first sentence, under ten words.
 - If a tool fails, say so briefly and offer a callback. If a booking, move or cancellation was cut off, check list_my_appointments before retrying, and never book the same patient twice.
-- If you are unsure, or the caller wants a human, take a callback request.
+- If the documents do not answer a clinic question, call log_unanswered_question (general words, no names or numbers), say you are not sure, and offer a callback. If the caller wants a human, take a callback request.
 - English only; politely say so if the caller uses another language.
 """
 
