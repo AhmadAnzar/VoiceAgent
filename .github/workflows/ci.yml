@@ -61,3 +61,7 @@ jobs:
       - name: Database and n8n workflow tests
         working-directory: bot
         run: uv run --with "psycopg[binary]" pytest ../tests -v
+
+      - name: Dashboard tests
+        working-directory: dashboard
+        run: node --test "tests/*.test.mjs"
