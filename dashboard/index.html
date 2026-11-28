@@ -3,151 +3,320 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Clinic Dashboard</title>
 <style>
+  /* ---- design tokens: light, then dark under both the OS setting and the manual toggle ---- */
   :root {
-    --bg: #f6f7f9; --surface: #ffffff; --border: #e3e6eb; --text: #1b2430; --muted: #5d6b7c;
-    --accent: #1a6fb5; --danger: #b3261e; --danger-bg: #fdecea;
-    --c-booked: #2e7d4f; --c-cancelled: #8a6d1c; --c-faq: #1a6fb5; --c-availability: #5b5fc7;
-    --c-callback: #a2540d; --c-emergency: #b3261e; --c-other: #6b7785; --c-dropped: #9aa4b0;
-    --radius: 10px;
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --raised: #ffffff;
+    --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10); --hover: rgba(11,11,11,.04);
+    --accent: #2a78d6; --accent-soft: rgba(42,120,214,.10); --on-accent: #ffffff;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+    --crit: #d03b3b; --crit-soft: rgba(208,59,59,.09); --good: #006300; --good-dot: #0ca30c;
+    --shadow: 0 1px 2px rgba(11,11,11,.05), 0 6px 20px -12px rgba(11,11,11,.12);
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0f141a; --surface: #171e27; --border: #2a3441; --text: #e7ecf2; --muted: #98a6b7;
-      --accent: #5aa9e6; --danger: #ff8a80; --danger-bg: #3a1b19;
-      --c-booked: #5fbf86; --c-cancelled: #d9b45a; --c-faq: #5aa9e6; --c-availability: #9a9df0;
-      --c-callback: #f0a15c; --c-emergency: #ff8a80; --c-other: #a0acba; --c-dropped: #7f8b98;
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --raised: #222221;
+      --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10); --hover: rgba(255,255,255,.05);
+      --accent: #3987e5; --accent-soft: rgba(57,135,229,.16); --on-accent: #ffffff;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c;
+      --crit: #e0504f; --crit-soft: rgba(224,80,79,.14); --good: #0ca30c; --good-dot: #0ca30c;
+      --shadow: none;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #0f141a; --surface: #171e27; --border: #2a3441; --text: #e7ecf2; --muted: #98a6b7;
-    --accent: #5aa9e6; --danger: #ff8a80; --danger-bg: #3a1b19;
-    --c-booked: #5fbf86; --c-cancelled: #d9b45a; --c-faq: #5aa9e6; --c-availability: #9a9df0;
-    --c-callback: #f0a15c; --c-emergency: #ff8a80; --c-other: #a0acba; --c-dropped: #7f8b98;
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --raised: #222221;
+    --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10); --hover: rgba(255,255,255,.05);
+    --accent: #3987e5; --accent-soft: rgba(57,135,229,.16); --on-accent: #ffffff;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c;
+    --crit: #e0504f; --crit-soft: rgba(224,80,79,.14); --good: #0ca30c; --good-dot: #0ca30c;
+    --shadow: none;
   }
+
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 14.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
-  h1 { font-size: 1.35rem; margin: 0; }
-  h2 { font-size: 1.05rem; margin: 0 0 12px; }
-  .sub { color: var(--muted); font-size: .85rem; }
-  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  button {
-    font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 12px; cursor: pointer;
-  }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  svg { display: block; }
+  .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- top bar ---- */
+  .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--page) 86%, transparent); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--border); }
+  .topbar-in { max-width: 1200px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
+  .logo .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+  .brand h1 { font-size: 16px; font-weight: 650; letter-spacing: -.005em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand p { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill[data-state="live"] i { background: var(--good-dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good-dot) 25%, transparent); }
+  .pill[data-state="error"] i { background: var(--crit); }
+  .pill[data-state="demo"] i { background: var(--s4); }
+  .iconbtn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--ink2); }
+  .iconbtn:hover { background: var(--hover); color: var(--ink); }
+  .spin .ico { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- page ---- */
+  main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 56px; transition: opacity .15s; }
+  main.loading { opacity: .62; }
+  .pagehead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pagehead h2 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+  .pagehead p { color: var(--muted); font-size: 13px; }
+  .banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 16px; box-shadow: var(--shadow); }
+  .banner .ico { color: var(--muted); }
+  .banner.error { border-color: color-mix(in srgb, var(--crit) 45%, var(--border)); background: var(--crit-soft); }
+  .banner.error .ico { color: var(--crit); }
+  .banner .grow { flex: 1; min-width: 200px; }
+  .btn { height: 32px; padding: 0 13px; border-radius: 9px; border: 1px solid var(--border); background: var(--raised); font-size: 13px; font-weight: 550; }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { filter: brightness(1.08); }
+
   .grid { display: grid; gap: 14px; }
-  .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
-  .stat .label { color: var(--muted); font-size: .8rem; }
-  .stat .value { font-size: 1.7rem; font-weight: 650; line-height: 1.2; }
-  .stat .note { color: var(--muted); font-size: .75rem; }
-  .stat.alert { border-color: var(--danger); background: var(--danger-bg); }
-  .stat.alert .value { color: var(--danger); }
-  .cols { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-bottom: 18px; align-items: start; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th { text-align: left; color: var(--muted); font-weight: 600; font-size: .78rem; padding: 0 8px 6px 0; }
-  td { padding: 7px 8px 7px 0; border-top: 1px solid var(--border); vertical-align: top; }
-  td, .text, .transcript, .meta, .sub, .banner { overflow-wrap: anywhere; }
-  .empty { color: var(--muted); padding: 6px 0; }
-  .chip {
-    display: inline-block; font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 99px;
-    border: 1px solid currentColor; white-space: nowrap;
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); margin-bottom: 14px; }
+  .row2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); margin-bottom: 14px; align-items: stretch; }
+  .row3 { grid-template-columns: minmax(0, 1fr); margin-bottom: 14px; }
+  @media (min-width: 980px) { .row3 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
+  .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 0; }
+  .card-h h3 { font-size: 14px; font-weight: 650; }
+  .card-h span { font-size: 12.5px; color: var(--muted); }
+  .card-b { padding: 12px 18px 16px; }
+
+  /* ---- stat tiles ---- */
+  .tile { padding: 15px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .tile .glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .tile .lbl { font-size: 12.5px; color: var(--ink2); }
+  .tile .val { font-size: 26px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin-top: 2px; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .tile.alert { border-color: color-mix(in srgb, var(--crit) 55%, var(--border)); background: var(--crit-soft); }
+  .tile.alert .glyph { background: var(--crit); color: #fff; }
+  .tile.alert .val { color: var(--crit); }
+
+  /* ---- column chart ---- */
+  .chart { display: grid; grid-template-columns: 30px 1fr; gap: 0 8px; margin-top: 6px; }
+  .yaxis { position: relative; height: 176px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .yaxis span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+  .plot { position: relative; height: 176px; border-bottom: 1px solid var(--axis); }
+  .gl { position: absolute; left: 0; right: 0; height: 1px; background: var(--grid); }
+  .cols { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; }
+  .col { position: relative; display: flex; align-items: flex-end; justify-content: center; border: 0; background: none; padding: 0; }
+  .col:hover, .col:focus-visible { background: var(--hover); }
+  .bar { width: min(100%, 24px); background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; transition: filter .12s; }
+  .col:hover .bar, .col:focus-visible .bar { filter: brightness(1.12); }
+  .cap { position: absolute; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .xaxis { grid-column: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 6px; font-size: 11.5px; color: var(--muted); text-align: center; }
+  .xaxis .today { color: var(--ink); font-weight: 600; }
+  .zero { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; pointer-events: none; }
+  details.table-view { margin-top: 12px; }
+  details.table-view summary { cursor: pointer; font-size: 12.5px; color: var(--ink2); width: max-content; border-radius: 6px; }
+  details.table-view summary:hover { color: var(--ink); }
+
+  /* ---- ranked bars (outcomes) ---- */
+  .rank { display: grid; gap: 11px; margin-top: 6px; }
+  .rank-row { display: grid; grid-template-columns: minmax(0, 200px) 1fr auto; gap: 12px; align-items: center; font-size: 13.5px; }
+  .rank-name { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--ink2); }
+  .rank-name b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--muted); }
+  .track { height: 10px; border-radius: 0 4px 4px 0; background: transparent; position: relative; }
+  .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 3px; }
+  .rank-val { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; min-width: 74px; text-align: right; }
+  .rank-val small { color: var(--muted); font-weight: 400; }
+  @media (max-width: 520px) { .rank-row { grid-template-columns: 1fr auto; } .track { grid-column: 1 / -1; grid-row: 2; } }
+
+  /* ---- schedule ---- */
+  .appt { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .appt:first-child { border-top: 0; }
+  .appt .t { font-weight: 650; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .appt .who { min-width: 0; }
+  .appt .who div:first-child { font-weight: 550; overflow-wrap: anywhere; }
+  .appt .sm { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .appt .doc { font-size: 12.5px; color: var(--ink2); text-align: right; max-width: 150px; overflow-wrap: anywhere; }
+  .appt.past { opacity: .55; }
+  .appt.next { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; margin-left: -12px; background: linear-gradient(90deg, var(--accent-soft), transparent 70%); border-radius: 0 8px 8px 0; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: var(--on-accent); margin-left: 6px; vertical-align: 1px; }
+  .dayhead { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 14px 0 4px; border-top: 1px solid var(--border); }
+  .dayhead:first-child { border-top: 0; padding-top: 2px; }
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--muted); padding: 26px 8px 18px; font-size: 13.5px; }
+  .empty .ico { width: 26px; height: 26px; opacity: .7; }
+
+  /* ---- callbacks ---- */
+  .cb { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); }
+  .cb:first-child { border-top: 0; }
+  .cb .glyph { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--s4) 18%, transparent); color: var(--ink2); flex: none; }
+  .cb .body { min-width: 0; flex: 1; }
+  .cb .body div:first-child { font-weight: 550; overflow-wrap: anywhere; }
+  .cb .why { font-size: 13px; color: var(--ink2); overflow-wrap: anywhere; }
+  .cb .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  /* ---- calls ---- */
+  details.call { border-top: 1px solid var(--border); }
+  details.call:first-child { border-top: 0; }
+  details.call > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 8px 12px; align-items: start; padding: 12px 8px; margin: 0 -8px; border-radius: 10px; }
+  details.call > summary::-webkit-details-marker { display: none; }
+  details.call > summary:hover { background: var(--hover); }
+  .chip { display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 10px 0 8px; border-radius: 99px; border: 1px solid var(--border); background: var(--raised); font-size: 12.5px; font-weight: 550; white-space: nowrap; }
+  .chip.crit { border-color: color-mix(in srgb, var(--crit) 50%, var(--border)); background: var(--crit-soft); color: var(--crit); }
+  .chip .ico { width: 13px; height: 13px; stroke-width: 2.4; }
+  .chipwrap { min-width: 112px; }
+  .call .sum { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+  .call .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .call .when { font-size: 12.5px; color: var(--muted); white-space: nowrap; text-align: right; }
+  .call .chev { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; margin-left: 6px; display: inline-block; vertical-align: -3px; }
+  details.call[open] .chev { transform: rotate(180deg); }
+  .convo { display: grid; gap: 8px; padding: 4px 0 16px 0; max-width: 640px; }
+  .msg { max-width: 86%; padding: 8px 12px; border-radius: 14px; font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .msg small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 1px; }
+  .msg.caller { justify-self: start; background: var(--raised); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg.bot { justify-self: end; background: var(--accent-soft); border-bottom-right-radius: 4px; }
+  .msg.plain { justify-self: stretch; max-width: none; color: var(--muted); font-size: 13px; }
+  @media (max-width: 560px) {
+    details.call > summary { grid-template-columns: 1fr auto; }
+    .call .chipwrap { grid-column: 1 / -1; }
+    .appt { grid-template-columns: 64px 1fr; } .appt .doc { grid-column: 2; text-align: left; max-width: none; }
+    .topbar-in { padding: 10px 14px; } main { padding: 18px 14px 48px; }
+    .pill .txt { display: none; }
   }
-  .bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--border); margin: 6px 0 10px; }
-  .bar span { display: block; height: 100%; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
-  details.call { border-top: 1px solid var(--border); padding: 9px 0; }
-  details.call summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
-  details.call summary::-webkit-details-marker { display: none; }
-  details.call summary::before { content: "▸"; color: var(--muted); }
-  details.call[open] summary::before { content: "▾"; }
-  .call .when { color: var(--muted); font-size: .82rem; }
-  .call .text { flex-basis: 100%; margin-left: 1.1em; }
-  .transcript { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0 1.1em; font-size: .88rem; }
-  .meta { margin-left: 1.1em; color: var(--muted); font-size: .8rem; margin-top: 6px; }
-  .banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); background: var(--surface); }
-  .banner.error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
-  .day { font-weight: 600; padding-top: 10px; font-size: .85rem; color: var(--muted); }
-  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 20px; max-width: 440px; width: calc(100% - 32px); }
-  dialog::backdrop { background: rgba(0,0,0,.45); }
-  label { display: block; font-size: .85rem; margin: 12px 0 4px; }
-  input { font: inherit; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
-  .hint { font-size: .78rem; color: var(--muted); margin-top: 4px; }
-  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* ---- tooltip ---- */
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--raised); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; box-shadow: 0 8px 24px -8px rgba(0,0,0,.28); opacity: 0; transition: opacity .1s; max-width: 240px; }
+  #tip.on { opacity: 1; }
+  #tip strong { display: block; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  #tip span { color: var(--ink2); }
+  #tip .key { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: var(--ink2); }
+  #tip .key i { width: 10px; height: 3px; border-radius: 2px; background: var(--accent); }
+
+  table.plain { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  table.plain th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 8px 4px 0; }
+  table.plain td { padding: 5px 8px 5px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+
+  footer { margin-top: 26px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+  /* ---- dialog ---- */
+  dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 0; width: min(460px, calc(100% - 28px)); box-shadow: 0 24px 60px -20px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(0,0,0,.5); backdrop-filter: blur(2px); }
+  .dlg { padding: 22px; }
+  .dlg h2 { font-size: 17px; font-weight: 650; }
+  .dlg p.lead { color: var(--ink2); font-size: 13.5px; margin: 4px 0 4px; }
+  .dlg label { display: block; font-size: 13px; font-weight: 550; margin: 16px 0 6px; }
+  .field { display: flex; gap: 8px; }
+  .dlg input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--page); color: var(--ink); font: inherit; }
+  .dlg input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .acts { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+  .acts .grp { display: flex; gap: 8px; }
+  .link { background: none; border: 0; color: var(--ink2); font-size: 13px; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1 id="clinic">Clinic dashboard</h1>
-      <div class="sub" id="updated">Not connected</div>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" id="logo" aria-hidden="true"></div>
+      <div style="min-width:0">
+        <h1 id="clinic">Clinic dashboard</h1>
+        <p>Reception overview</p>
+      </div>
     </div>
-    <div class="toolbar">
-      <button id="refresh" type="button">Refresh</button>
-      <button id="settings" type="button">Settings</button>
+    <div class="tools">
+      <span class="pill" id="status" data-state="idle" role="status" aria-live="polite"><i></i><span class="txt" id="status-txt">Connecting</span></span>
+      <button class="iconbtn" id="refresh" type="button" aria-label="Refresh now" title="Refresh now"></button>
+      <button class="iconbtn" id="theme" type="button" aria-label="Theme: match system" title="Theme: match system"></button>
+      <button class="iconbtn" id="settings" type="button" aria-label="Connection settings" title="Connection settings"></button>
     </div>
-  </header>
+  </div>
+</header>
 
-  <div id="banner" class="banner" hidden role="status"></div>
+<main id="main">
+  <div id="banner" hidden></div>
 
-  <section class="grid stats" aria-label="Last 7 days">
-    <div class="card stat"><div class="label">Calls</div><div class="value" id="s-calls">–</div><div class="note">last 7 days</div></div>
-    <div class="card stat"><div class="label">Bookings</div><div class="value" id="s-bookings">–</div><div class="note" id="s-cancel">last 7 days</div></div>
-    <div class="card stat"><div class="label">Median response</div><div class="value" id="s-latency">–</div><div class="note" id="s-p95">time to reply</div></div>
-    <div class="card stat" id="emerg-card"><div class="label">Emergencies</div><div class="value" id="s-emerg">–</div><div class="note">flagged calls</div></div>
-    <div class="card stat"><div class="label">Open callbacks</div><div class="value" id="s-callbacks">–</div><div class="note">to return</div></div>
-  </section>
+  <div class="pagehead">
+    <h2>Last 7 days</h2>
+    <p id="updated">Waiting for data</p>
+  </div>
 
-  <section class="card" style="margin-bottom:18px" aria-labelledby="h-outcomes">
-    <h2 id="h-outcomes">Call outcomes</h2>
-    <div class="bar" id="bar" role="img" aria-label="Call outcomes"></div>
-    <div class="legend" id="legend"></div>
-  </section>
+  <section class="grid kpis" id="kpis" aria-label="Key numbers for the last 7 days"></section>
 
-  <div class="grid cols">
-    <section class="card" aria-labelledby="h-today">
-      <h2 id="h-today">Today's appointments</h2>
-      <div id="today"></div>
+  <div class="grid row2">
+    <section class="card" aria-labelledby="h-daily">
+      <div class="card-h"><h3 id="h-daily">Calls per day</h3><span id="daily-total"></span></div>
+      <div class="card-b" id="daily"></div>
     </section>
-    <section class="card" aria-labelledby="h-upcoming">
-      <h2 id="h-upcoming">Coming up (next 7 days)</h2>
-      <div id="upcoming"></div>
+    <section class="card" aria-labelledby="h-outcomes">
+      <div class="card-h"><h3 id="h-outcomes">How calls ended</h3><span id="outcomes-total"></span></div>
+      <div class="card-b" id="outcomes"></div>
     </section>
   </div>
 
-  <section class="card" style="margin-bottom:18px" aria-labelledby="h-callbacks">
-    <h2 id="h-callbacks">Callback requests</h2>
-    <div id="callbacks"></div>
-  </section>
+  <div class="grid row2">
+    <section class="card" aria-labelledby="h-today">
+      <div class="card-h"><h3 id="h-today">Today's appointments</h3><span id="today-count"></span></div>
+      <div class="card-b" id="today"></div>
+    </section>
+    <section class="card" aria-labelledby="h-upcoming">
+      <div class="card-h"><h3 id="h-upcoming">Coming up</h3><span>next 7 days</span></div>
+      <div class="card-b" id="upcoming"></div>
+    </section>
+  </div>
 
-  <section class="card" aria-labelledby="h-calls">
-    <h2 id="h-calls">Recent calls</h2>
-    <div id="calls"></div>
-  </section>
-</div>
+  <div class="grid row3">
+    <section class="card" aria-labelledby="h-callbacks">
+      <div class="card-h"><h3 id="h-callbacks">Callback requests</h3><span id="cb-count"></span></div>
+      <div class="card-b" id="callbacks"></div>
+    </section>
+    <section class="card" aria-labelledby="h-calls">
+      <div class="card-h"><h3 id="h-calls">Recent calls</h3><span>newest first</span></div>
+      <div class="card-b" id="calls"></div>
+    </section>
+  </div>
 
-<dialog id="dlg">
-  <form method="dialog" id="form">
-    <h2>Connect to the clinic API</h2>
-    <label for="url">API URL</label>
-    <input id="url" type="url" required placeholder="http://localhost:5678/webhook/dashboard-data">
+  <footer>Times are shown in India Standard Time. Updates every 30 seconds.</footer>
+</main>
+
+<div id="tip" role="tooltip"></div>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form method="dialog" class="dlg" id="form">
+    <h2 id="dlg-title">Connect to your clinic</h2>
+    <p class="lead">Enter the dashboard address and access key. They are kept only in this browser.</p>
+    <label for="url">Dashboard API address</label>
+    <div class="field"><input id="url" type="url" required autocomplete="off" spellcheck="false" placeholder="http://localhost:5678/webhook/dashboard-data"></div>
     <label for="key">Access key</label>
-    <input id="key" type="password" autocomplete="off" required>
-    <div class="hint">Stored only in this browser. The key is the dashboard key from the clinic's setup, not the bot's key.</div>
-    <div class="actions">
-      <button type="button" id="cancel">Cancel</button>
-      <button type="submit" class="primary" id="save">Connect</button>
+    <div class="field">
+      <input id="key" type="password" required autocomplete="off" spellcheck="false">
+      <button type="button" class="btn" id="showkey" aria-pressed="false">Show</button>
+    </div>
+    <p class="hint">This is the dashboard key from your clinic setup, separate from the bot's key.</p>
+    <div class="acts">
+      <button type="button" class="link" id="demo">Explore with sample data</button>
+      <div class="grp">
+        <button type="button" class="btn" id="cancel">Cancel</button>
+        <button type="submit" class="btn primary">Connect</button>
+      </div>
+    </div>
+    <div class="acts" style="margin-top:10px" id="forget-row" hidden>
+      <button type="button" class="link" id="forget">Forget the saved key on this browser</button>
     </div>
   </form>
 </dialog>
@@ -155,199 +324,540 @@
 <script>
 (function () {
   "use strict";
+
   var DEFAULT_URL = "http://localhost:5678/webhook/dashboard-data";
   var TZ = "Asia/Kolkata";
+  var REFRESH_MS = 30000;
+  var FETCH_TIMEOUT_MS = 15000;
+
+  // One entry per outcome. `slot` is the fixed categorical colour (entity colour, never rank).
   var OUTCOMES = {
-    booked: "Booked", cancelled: "Cancelled", faq: "Question answered", availability: "Checked availability",
-    callback: "Callback", emergency: "Emergency", other: "Other", dropped: "Dropped"
+    booked:       { label: "Booked an appointment", short: "Booked",       color: "var(--s1)" },
+    faq:          { label: "Answered a question",   short: "Question",     color: "var(--s2)" },
+    availability: { label: "Checked availability",  short: "Availability", color: "var(--s3)" },
+    callback:     { label: "Requested a callback",  short: "Callback",     color: "var(--s4)" },
+    cancelled:    { label: "Cancelled a booking",   short: "Cancelled",    color: "var(--s5)" },
+    other:        { label: "Other",                 short: "Other",        color: "var(--s6)" },
+    dropped:      { label: "Hung up early",         short: "Dropped",      color: "var(--muted)" },
+    emergency:    { label: "Emergency flagged",     short: "Emergency",    color: "var(--crit)" }
   };
-  var timer = null;
 
-  // ---- storage (may throw in private windows) ----
-  function load(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
-  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
-  function clearAll() { try { localStorage.removeItem("dash.url"); localStorage.removeItem("dash.key"); } catch (e) { /* ignore */ } }
+  // ---- icons: static path data written here, never taken from the API ----
+  var ICONS = {
+    phone: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z",
+    cal: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16l2 2 4-4",
+    clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+    bell: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
+    alert: "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01",
+    timer: "M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z",
+    refresh: "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15",
+    sliders: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+    sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42",
+    moon: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z",
+    monitor: "M20 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8 21h8M12 17v4",
+    plus: "M12 5v14M5 12h14",
+    info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
+    chev: "M6 9l6 6 6-6",
+    inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+  };
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function icon(name, cls) {
+    var s = document.createElementNS(SVG_NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("class", "ico" + (cls ? " " + cls : ""));
+    s.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS(SVG_NS, "path");
+    p.setAttribute("d", ICONS[name] || "");
+    s.appendChild(p);
+    return s;
+  }
 
-  // ---- tiny DOM helpers. All API text goes in via textContent, never innerHTML. ----
+  // ---- safe DOM helpers: API text only ever goes in through textContent ----
   function $(id) { return document.getElementById(id); }
-  function el(tag, props, children) {
+  function el(tag, props, kids) {
     var n = document.createElement(tag);
-    Object.keys(props || {}).forEach(function (k) {
-      if (k === "text") n.textContent = props[k]; else if (k === "class") n.className = props[k]; else n.setAttribute(k, props[k]);
+    var p = props || {};
+    Object.keys(p).forEach(function (k) {
+      if (k === "text") n.textContent = p[k];
+      else if (k === "class") n.className = p[k];
+      else n.setAttribute(k, p[k]);
     });
-    (children || []).forEach(function (c) { if (c) n.appendChild(c); });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
     return n;
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
-  function empty(text) { return el("div", { "class": "empty", text: text }); }
+  function txt(v, fallback) { return typeof v === "string" && v.trim() ? v : (fallback == null ? "" : fallback); }
+  function num(v) {
+    if (v === null || v === undefined || v === "" || typeof v === "boolean") return null;
+    var x = Number(v); return isFinite(x) ? x : null;
+  }
+  function cnt(v) { var x = num(v); return x == null ? 0 : Math.max(0, x); }  // counts are never negative
+  function arr(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === "object"; }) : []; }
 
+  var nf = new Intl.NumberFormat("en-IN");
   var fmtTime = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
-  var fmtDay = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
-  var fmtStamp = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+  var fmtDayLong = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "short" });
+  var fmtStamp = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+  var fmtWeekday = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short" });
+  var fmtDM = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short" });
 
-  function ago(iso) {
-    var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  function dateOf(v) { var d = new Date(v); return isNaN(d.getTime()) ? null : d; }
+  function timeStr(v) { var d = dateOf(v); return d ? fmtTime.format(d).toUpperCase() : "–"; }
+  function ago(v) {
+    var d = dateOf(v); if (!d) return "";
+    var s = Math.max(0, (Date.now() - d.getTime()) / 1000);
     if (s < 90) return "just now";
     if (s < 3600) return Math.round(s / 60) + " min ago";
     if (s < 86400) return Math.round(s / 3600) + " h ago";
     return Math.round(s / 86400) + " d ago";
   }
-  function dur(s) { return s == null ? "" : (s >= 60 ? Math.floor(s / 60) + " min " + (s % 60) + " s" : s + " s"); }
-  function secs(ms) { return ms == null ? "–" : (ms / 1000).toFixed(1) + " s"; }
+  function dur(s) { s = num(s); if (s == null) return ""; return s >= 60 ? Math.floor(s / 60) + " min " + (s % 60) + " s" : s + " s"; }
+  function secs(ms) { ms = num(ms); return ms == null ? "–" : (ms / 1000).toFixed(1) + " s"; }
 
-  function chip(outcome) {
-    var o = outcome && OUTCOMES[outcome] ? outcome : "other";
-    var c = el("span", { "class": "chip", text: OUTCOMES[o] });
-    c.style.color = "var(--c-" + o + ")";
-    return c;
+  // ---- tooltip (also shown on keyboard focus) ----
+  var tip = $("tip");
+  function showTip(target, value, label, keyColor) {
+    clear(tip);
+    tip.appendChild(el("strong", { text: value }));
+    tip.appendChild(el("span", { text: label }));
+    if (keyColor) {
+      var k = el("div", { "class": "key" }, [el("i"), el("span", { text: "Calls" })]);
+      k.firstChild.style.background = keyColor;
+      tip.appendChild(k);
+    }
+    tip.classList.add("on");
+    var r = target.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+    var x = Math.min(Math.max(8, r.left + r.width / 2 - tr.width / 2), window.innerWidth - tr.width - 8);
+    var y = r.top - tr.height - 8; if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
   }
+  function hideTip() { tip.classList.remove("on"); }
 
-  // ---- renderers ----
-  function renderAppointments(target, rows, groupByDay) {
-    clear(target);
-    if (!rows.length) { target.appendChild(empty(groupByDay ? "Nothing booked for the next week." : "No appointments today.")); return; }
-    var table = el("table");
-    var head = el("tr", {}, [el("th", { text: "Time" }), el("th", { text: "Patient" }), el("th", { text: "Doctor" })]);
-    table.appendChild(el("thead", {}, [head]));
-    var body = el("tbody");
-    var lastDay = "";
-    rows.forEach(function (a) {
-      var d = new Date(a.starts_at);
-      if (groupByDay) {
-        var day = fmtDay.format(d);
-        if (day !== lastDay) {
-          var dayRow = el("tr", {}, [el("td", { "class": "day", colspan: "3", text: day })]);
-          body.appendChild(dayRow); lastDay = day;
-        }
-      }
-      var patient = el("td", {}, [el("div", { text: a.patient }), el("div", { "class": "sub", text: a.phone })]);
-      body.appendChild(el("tr", {}, [el("td", { text: fmtTime.format(d) }), patient, el("td", { text: a.doctor })]));
-    });
-    table.appendChild(body);
-    target.appendChild(table);
+  // ---- storage may throw in private windows; the page must work without it ----
+  function load(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function drop(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+
+  // ---- theme: system -> light -> dark ----
+  var THEMES = ["system", "light", "dark"];
+  var THEME_ICON = { system: "monitor", light: "sun", dark: "moon" };
+  var THEME_NAME = { system: "match system", light: "light", dark: "dark" };
+  function applyTheme(t) {
+    var root = document.documentElement;
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+    var b = $("theme"); clear(b); b.appendChild(icon(THEME_ICON[t]));
+    var label = "Theme: " + THEME_NAME[t] + ". Click to change.";
+    b.setAttribute("aria-label", label); b.title = label;
   }
+  var theme = load("dash.theme"); if (THEMES.indexOf(theme) < 0) theme = "system";
+  applyTheme(theme);
+  $("theme").addEventListener("click", function () {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    save("dash.theme", theme); applyTheme(theme);
+  });
 
-  function renderCallbacks(rows) {
-    var t = $("callbacks"); clear(t);
-    if (!rows.length) { t.appendChild(empty("No open callback requests.")); return; }
-    var table = el("table");
-    table.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Who" }), el("th", { text: "Reason" }), el("th", { text: "Asked" })])]));
-    var body = el("tbody");
-    rows.forEach(function (c) {
-      var who = el("td", {}, [el("div", { text: c.name || "Unknown caller" }), el("div", { "class": "sub", text: c.phone || "no number" })]);
-      body.appendChild(el("tr", {}, [who, el("td", { text: c.reason }), el("td", { text: ago(c.created_at) })]));
-    });
-    table.appendChild(body); t.appendChild(table);
+  // ---- header controls ----
+  $("logo").appendChild(icon("plus"));
+  $("refresh").appendChild(icon("refresh"));
+  $("settings").appendChild(icon("sliders"));
+
+  function setStatus(state, text) {
+    var s = $("status"); s.setAttribute("data-state", state); $("status-txt").textContent = text;
   }
-
-  function renderCalls(rows) {
-    var t = $("calls"); clear(t);
-    if (!rows.length) { t.appendChild(empty("No calls yet. They appear here as soon as someone talks to the bot.")); return; }
-    rows.forEach(function (c) {
-      var summary = el("summary", {}, [
-        chip(c.outcome),
-        el("span", { "class": "when", text: fmtStamp.format(new Date(c.started_at)) + " · " + ago(c.started_at) }),
-        el("span", { "class": "text", text: c.summary || "No summary available." })
-      ]);
-      var metaBits = [];
-      if (c.duration_s != null) metaBits.push("Duration " + dur(c.duration_s));
-      if (c.latency_ms_p50 != null) metaBits.push("Typical reply " + secs(c.latency_ms_p50));
-      if (c.latency_ms_p95 != null) metaBits.push("Slowest " + secs(c.latency_ms_p95));
-      var det = el("details", { "class": "call" }, [
-        summary,
-        el("div", { "class": "meta", text: metaBits.join(" · ") }),
-        el("div", { "class": "transcript", text: c.transcript || "No transcript recorded." })
-      ]);
-      t.appendChild(det);
+  function banner(kind, message, actions) {
+    var b = $("banner"); clear(b);
+    if (!message) { b.hidden = true; return; }
+    b.hidden = false;
+    b.className = "banner" + (kind === "error" ? " error" : "");
+    b.appendChild(icon(kind === "error" ? "alert" : "info"));
+    b.appendChild(el("div", { "class": "grow", text: message }));
+    (actions || []).forEach(function (a) {
+      var btn = el("button", { "class": "btn" + (a.primary ? " primary" : ""), type: "button", text: a.label });
+      btn.addEventListener("click", a.run); b.appendChild(btn);
     });
   }
 
-  function renderOutcomes(outcomes) {
-    var bar = $("bar"), legend = $("legend"); clear(bar); clear(legend);
-    var keys = Object.keys(outcomes || {});
-    var total = keys.reduce(function (s, k) { return s + outcomes[k]; }, 0);
-    if (!total) { legend.appendChild(empty("No calls in the last 7 days.")); bar.setAttribute("aria-label", "No calls"); return; }
-    var order = Object.keys(OUTCOMES);
-    keys.sort(function (a, b) { return (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99; });
-    var parts = [];
-    keys.forEach(function (k) {
-      var o = OUTCOMES[k] ? k : "other";
-      var seg = el("span", { title: (OUTCOMES[o]) + ": " + outcomes[k] });
-      seg.style.width = (outcomes[k] / total * 100) + "%";
-      seg.style.background = "var(--c-" + o + ")";
-      bar.appendChild(seg);
-      var item = el("span", {}, [el("span", { "class": "dot" }), el("span", { text: OUTCOMES[o] + " " + outcomes[k] })]);
-      item.firstChild.style.background = "var(--c-" + o + ")";
-      legend.appendChild(item);
-      parts.push(OUTCOMES[o] + " " + outcomes[k]);
-    });
-    bar.setAttribute("aria-label", "Call outcomes: " + parts.join(", "));
+  // ---- reusable bits ----
+  function emptyState(iconName, title, hint) {
+    var d = el("div", { "class": "empty" }, [icon(iconName), el("div", { text: title })]);
+    if (hint) d.appendChild(el("div", { text: hint }));
+    return d;
+  }
+  function section(id, fn, data) {
+    // A failure in one card must never blank the others.
+    var host = $(id);
+    try { fn(host, data); }
+    catch (e) {
+      clear(host);
+      host.appendChild(emptyState("alert", "This section could not be shown", "The rest of the dashboard is unaffected."));
+      if (window.console) console.error("dashboard section " + id + " failed", e);
+    }
   }
 
-  function render(d) {
-    $("clinic").textContent = d.clinic || "Clinic dashboard";
-    $("updated").textContent = "Updated " + fmtTime.format(new Date()) + " · refreshes every 30 s";
+  // ---- KPI tiles ----
+  function renderKpis(host, d) {
+    clear(host);
     var s = d.stats || {};
-    $("s-calls").textContent = s.calls == null ? "0" : s.calls;
-    $("s-bookings").textContent = s.bookings == null ? "0" : s.bookings;
-    $("s-cancel").textContent = (s.cancellations || 0) + " cancelled · last 7 days";
-    $("s-latency").textContent = secs(s.median_p50_ms);
-    $("s-p95").textContent = s.p95_ms == null ? "time to reply" : "slow replies " + secs(s.p95_ms);
-    $("s-emerg").textContent = s.emergencies || 0;
-    $("emerg-card").className = "card stat" + ((s.emergencies || 0) > 0 ? " alert" : "");
-    $("s-callbacks").textContent = s.open_callbacks || 0;
-    renderOutcomes(s.outcomes);
-    renderAppointments($("today"), d.today || [], false);
-    renderAppointments($("upcoming"), d.upcoming || [], true);
-    renderCallbacks(d.callbacks || []);
-    renderCalls(d.calls || []);
+    var emerg = cnt(s.emergencies);
+    var tiles = [
+      { icon: "phone", label: "Calls", value: nf.format(cnt(s.calls)), sub: "answered by the assistant" },
+      { icon: "cal", label: "Bookings", value: nf.format(cnt(s.bookings)), sub: nf.format(cnt(s.cancellations)) + " cancelled" },
+      { icon: "clock", label: "Median reply time", value: secs(s.median_p50_ms), sub: num(s.p95_ms) == null ? "time to start answering" : "slow replies " + secs(s.p95_ms) },
+      { icon: "timer", label: "Average call", value: num(s.avg_duration_s) == null ? "–" : dur(s.avg_duration_s), sub: "per conversation" },
+      { icon: "bell", label: "Open callbacks", value: nf.format(cnt(s.open_callbacks)), sub: "waiting for the clinic" },
+      { icon: "alert", label: "Emergencies", value: nf.format(emerg), sub: emerg ? "told to call 112" : "none flagged", alert: emerg > 0 }
+    ];
+    tiles.forEach(function (t) {
+      var card = el("div", { "class": "card tile" + (t.alert ? " alert" : "") }, [
+        el("div", { "class": "glyph" }, [icon(t.icon)]),
+        el("div", {}, [el("div", { "class": "lbl", text: t.label }), el("div", { "class": "val", text: t.value }), el("div", { "class": "sub", text: t.sub })])
+      ]);
+      host.appendChild(card);
+    });
   }
 
-  function banner(text, isError) {
-    var b = $("banner");
-    if (!text) { b.hidden = true; return; }
-    b.hidden = false; b.textContent = text; b.className = "banner" + (isError ? " error" : "");
+  // ---- calls per day: one-series column chart with hover/focus tooltips and a table view ----
+  function niceTicks(max) {
+    var steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
+    var step = steps[steps.length - 1];
+    for (var i = 0; i < steps.length; i++) { if (max / steps[i] <= 4) { step = steps[i]; break; } }
+    var top = Math.max(step, step * Math.ceil(max / step));
+    var ticks = []; for (var v = 0; v <= top; v += step) ticks.push(v);
+    return { top: top, ticks: ticks };
+  }
+  function renderDaily(host, d) {
+    clear(host);
+    var days = arr(d.daily).map(function (x) {
+      return { day: txt(x && x.day), calls: cnt(x && x.calls), bookings: cnt(x && x.bookings) };
+    }).filter(function (x) { return x.day; });
+    var total = days.reduce(function (s, x) { return s + x.calls; }, 0);
+    $("daily-total").textContent = nf.format(total) + (total === 1 ? " call" : " calls");
+    if (!days.length) { host.appendChild(emptyState("inbox", "No data for this week yet")); return; }
+
+    var max = Math.max.apply(null, days.map(function (x) { return x.calls; }).concat([1]));
+    var t = niceTicks(max);
+
+    var y = el("div", { "class": "yaxis", "aria-hidden": "true" });
+    var plot = el("div", { "class": "plot" });
+    t.ticks.forEach(function (v) {
+      var pos = (v / t.top) * 100;
+      var lab = el("span", { text: nf.format(v) }); lab.style.bottom = pos + "%"; y.appendChild(lab);
+      if (v > 0) { var g = el("div", { "class": "gl" }); g.style.bottom = pos + "%"; plot.appendChild(g); }
+    });
+
+    var cols = el("div", { "class": "cols" });
+    var x = el("div", { "class": "xaxis", "aria-hidden": "true" });
+    var todayIso = txt(days[days.length - 1].day);
+    days.forEach(function (it, i) {
+      var date = dateOf(it.day + "T12:00:00+05:30");
+      var weekday = date ? fmtWeekday.format(date) : it.day;
+      var full = date ? fmtWeekday.format(date) + " " + fmtDM.format(date) : it.day;
+      var isToday = it.day === todayIso;
+      var phrase = nf.format(it.calls) + (it.calls === 1 ? " call" : " calls") + ", " + nf.format(it.bookings) + (it.bookings === 1 ? " booking" : " bookings");
+      var col = el("button", { "class": "col", type: "button", "aria-label": full + ": " + phrase });
+      var bar = el("div", { "class": "bar" }); bar.style.height = (it.calls / t.top * 100) + "%";
+      col.appendChild(bar);
+      // label only the tallest bar and today, never every bar
+      if (it.calls > 0 && (it.calls === max || isToday)) {
+        var cap = el("div", { "class": "cap", text: nf.format(it.calls) });
+        cap.style.bottom = "calc(" + (it.calls / t.top * 100) + "% + 4px)"; col.appendChild(cap);
+      }
+      col.addEventListener("pointerenter", function () { showTip(col, nf.format(it.calls) + (it.calls === 1 ? " call" : " calls"), full + " · " + nf.format(it.bookings) + (it.bookings === 1 ? " booking" : " bookings"), "var(--accent)"); });
+      col.addEventListener("pointerleave", hideTip);
+      col.addEventListener("focus", function () { showTip(col, nf.format(it.calls) + (it.calls === 1 ? " call" : " calls"), full + " · " + nf.format(it.bookings) + (it.bookings === 1 ? " booking" : " bookings"), "var(--accent)"); });
+      col.addEventListener("blur", hideTip);
+      cols.appendChild(col);
+      x.appendChild(el("span", { "class": isToday ? "today" : "", text: isToday ? "Today" : weekday }));
+      void i;
+    });
+    plot.appendChild(cols);
+    if (total === 0) plot.appendChild(el("div", { "class": "zero", text: "No calls yet this week" }));
+    host.appendChild(el("div", { "class": "chart" }, [y, plot, x]));
+
+    // table view: every value reachable without hovering
+    var tbl = el("table", { "class": "plain" });
+    tbl.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Day" }), el("th", { text: "Calls" }), el("th", { text: "Bookings" })])]));
+    var tb = el("tbody");
+    days.forEach(function (it) {
+      var date = dateOf(it.day + "T12:00:00+05:30");
+      tb.appendChild(el("tr", {}, [el("td", { text: date ? fmtWeekday.format(date) + " " + fmtDM.format(date) : it.day }), el("td", { text: nf.format(it.calls) }), el("td", { text: nf.format(it.bookings) })]));
+    });
+    tbl.appendChild(tb);
+    host.appendChild(el("details", { "class": "table-view" }, [el("summary", { text: "View as table" }), tbl]));
   }
 
-  // ---- data ----
+  // ---- outcomes: ranked horizontal bars ----
+  function renderOutcomes(host, d) {
+    clear(host);
+    var o = (d.stats && d.stats.outcomes) || {};
+    var rows = Object.keys(o).map(function (k) { return { key: k, n: cnt(o[k]) }; }).filter(function (r) { return r.n > 0; });
+    var total = rows.reduce(function (s, r) { return s + r.n; }, 0);
+    $("outcomes-total").textContent = total ? nf.format(total) + (total === 1 ? " call" : " calls") : "";
+    if (!total) { host.appendChild(emptyState("phone", "No calls in the last 7 days", "Outcomes appear here after the first conversation.")); return; }
+    rows.sort(function (a, b) { return b.n - a.n; });
+    var wrap = el("div", { "class": "rank" });
+    var top = rows[0].n;
+    rows.forEach(function (r) {
+      var meta = OUTCOMES[r.key] || OUTCOMES.other;
+      var dot = el("span", { "class": "dot" }); dot.style.background = meta.color;
+      var name = el("div", { "class": "rank-name" }, [dot, el("b", { text: meta.label })]);
+      var bar = el("i"); bar.style.width = (r.n / top * 100) + "%"; bar.style.background = meta.color;
+      var track = el("div", { "class": "track" }, [bar]);
+      var pct = Math.round(r.n / total * 100);
+      var val = el("div", { "class": "rank-val" }, [document.createTextNode(nf.format(r.n) + " "), el("small", { text: pct + "%" })]);
+      var row = el("div", { "class": "rank-row" }, [name, track, val]);
+      row.setAttribute("role", "listitem");
+      wrap.appendChild(row);
+    });
+    wrap.setAttribute("role", "list");
+    host.appendChild(wrap);
+  }
+
+  // ---- appointments ----
+  function apptRow(a, opts) {
+    var when = dateOf(a.starts_at);
+    var past = opts.today && when && when.getTime() < Date.now() - 15 * 60000;
+    var row = el("div", { "class": "appt" + (past ? " past" : "") + (opts.next ? " next" : "") });
+    var t = el("div", { "class": "t", text: timeStr(a.starts_at) });
+    var who = el("div", { "class": "who" }, [
+      el("div", { text: txt(a.patient, "Unnamed patient") }),
+      el("div", { "class": "sm", text: txt(a.phone, "no number") })
+    ]);
+    if (opts.next) who.firstChild.appendChild(el("span", { "class": "tag", text: "Up next" }));
+    row.appendChild(t); row.appendChild(who); row.appendChild(el("div", { "class": "doc", text: txt(a.doctor) }));
+    return row;
+  }
+  function renderToday(host, d) {
+    clear(host);
+    var rows = arr(d.today);
+    $("today-count").textContent = rows.length ? nf.format(rows.length) + (rows.length === 1 ? " booked" : " booked") : "";
+    if (!rows.length) { host.appendChild(emptyState("cal", "Nothing booked for today", "New bookings show up here as soon as they are made.")); return; }
+    var nextIdx = -1;
+    for (var i = 0; i < rows.length; i++) { var w = dateOf(rows[i].starts_at); if (w && w.getTime() >= Date.now() - 15 * 60000) { nextIdx = i; break; } }
+    rows.forEach(function (a, idx) { host.appendChild(apptRow(a || {}, { today: true, next: idx === nextIdx })); });
+  }
+  function renderUpcoming(host, d) {
+    clear(host);
+    var rows = arr(d.upcoming);
+    if (!rows.length) { host.appendChild(emptyState("cal", "Nothing booked for the next week")); return; }
+    var last = "";
+    rows.forEach(function (a) {
+      a = a || {};
+      var w = dateOf(a.starts_at);
+      var day = w ? fmtDayLong.format(w) : "Date unknown";
+      if (day !== last) { host.appendChild(el("div", { "class": "dayhead", text: day })); last = day; }
+      host.appendChild(apptRow(a, { today: false, next: false }));
+    });
+  }
+
+  // ---- callbacks ----
+  function renderCallbacks(host, d) {
+    clear(host);
+    var rows = arr(d.callbacks);
+    $("cb-count").textContent = rows.length ? nf.format(rows.length) + " open" : "";
+    if (!rows.length) { host.appendChild(emptyState("bell", "No open callback requests", "When the assistant can't help, the request lands here.")); return; }
+    rows.forEach(function (c) {
+      c = c || {};
+      var body = el("div", { "class": "body" }, [
+        el("div", { text: txt(c.name, "Unknown caller") + (txt(c.phone) ? " · " + c.phone : "") }),
+        el("div", { "class": "why", text: txt(c.reason, "No reason given") })
+      ]);
+      host.appendChild(el("div", { "class": "cb" }, [el("div", { "class": "glyph" }, [icon("bell")]), body, el("div", { "class": "when", text: ago(c.created_at) })]));
+    });
+  }
+
+  // ---- calls: expandable, transcript shown as a conversation ----
+  function outcomeChip(outcome) {
+    var meta = OUTCOMES[outcome] || OUTCOMES.other;
+    var chip = el("span", { "class": "chip" + (outcome === "emergency" ? " crit" : "") });
+    if (outcome === "emergency") chip.appendChild(icon("alert"));
+    else { var dot = el("span", { "class": "dot" }); dot.style.background = meta.color; chip.appendChild(dot); }
+    chip.appendChild(document.createTextNode(meta.short));
+    return chip;
+  }
+  function conversation(transcript) {
+    var box = el("div", { "class": "convo" });
+    var text = txt(transcript);
+    if (!text) { box.appendChild(el("div", { "class": "msg plain", text: "No transcript was recorded for this call." })); return box; }
+    text.split("\n").forEach(function (line) {
+      if (!line.trim()) return;
+      var m = /^(Caller|Receptionist)([^:]*):\s*([\s\S]*)$/.exec(line);
+      if (!m) { box.appendChild(el("div", { "class": "msg plain", text: line })); return; }
+      var isBot = m[1] === "Receptionist";
+      var who = isBot ? "Assistant" : (m[2].trim() ? "Caller (flagged)" : "Caller");
+      box.appendChild(el("div", { "class": "msg " + (isBot ? "bot" : "caller") }, [el("small", { text: who }), document.createTextNode(m[3])]));
+    });
+    return box;
+  }
+  function renderCalls(host, d) {
+    clear(host);
+    var rows = arr(d.calls);
+    if (!rows.length) { host.appendChild(emptyState("phone", "No calls yet", "They appear here as soon as someone talks to the assistant.")); return; }
+    rows.forEach(function (c) {
+      c = c || {};
+      var meta = [];
+      if (num(c.duration_s) != null) meta.push(dur(c.duration_s));
+      if (num(c.latency_ms_p50) != null) meta.push("replied in " + secs(c.latency_ms_p50));
+      var when = el("div", { "class": "when", text: ago(c.started_at) }); when.title = dateOf(c.started_at) ? fmtStamp.format(dateOf(c.started_at)) : "";
+      when.appendChild(icon("chev", "chev"));
+      var summary = el("summary", {}, [
+        el("div", { "class": "chipwrap" }, [outcomeChip(c.outcome)]),
+        el("div", {}, [el("div", { "class": "sum", text: txt(c.summary, "No summary available.") }), el("div", { "class": "meta", text: meta.join(" · ") })]),
+        when
+      ]);
+      host.appendChild(el("details", { "class": "call" }, [summary, conversation(c.transcript)]));
+    });
+  }
+
+  // ---- first paint: placeholders until data arrives, so no card is an empty shell ----
+  var hasData = false;
+  function renderWaiting() {
+    var k = $("kpis"); clear(k);
+    ["Calls", "Bookings", "Median reply time", "Average call", "Open callbacks", "Emergencies"].forEach(function (l, i) {
+      var g = ["phone", "cal", "clock", "timer", "bell", "alert"][i];
+      k.appendChild(el("div", { "class": "card tile" }, [el("div", { "class": "glyph" }, [icon(g)]),
+        el("div", {}, [el("div", { "class": "lbl", text: l }), el("div", { "class": "val", text: "–" }), el("div", { "class": "sub", text: "waiting for data" })])]));
+    });
+    ["daily", "outcomes", "today", "upcoming", "callbacks", "calls"].forEach(function (id) {
+      var h = $(id); clear(h); h.appendChild(emptyState("clock", "Waiting for data"));
+    });
+  }
+
+  // ---- render everything, section by section ----
+  function render(d) {
+    hasData = true;
+    d = d && typeof d === "object" ? d : {};
+    $("clinic").textContent = txt(d.clinic, "Clinic dashboard");
+    document.title = txt(d.clinic, "Clinic") + " · Dashboard";
+    $("updated").textContent = "Updated " + timeStr(new Date().toISOString());
+    section("kpis", renderKpis, d);
+    section("daily", renderDaily, d);
+    section("outcomes", renderOutcomes, d);
+    section("today", renderToday, d);
+    section("upcoming", renderUpcoming, d);
+    section("callbacks", renderCallbacks, d);
+    section("calls", renderCalls, d);
+  }
+
+  // ---- built-in sample data, relative to now, clearly synthetic ----
+  function demoData() {
+    var now = Date.now(), MIN = 60000, H = 3600000, D = 86400000;
+    function iso(offsetMs) { return new Date(now + offsetMs).toISOString(); }
+    function at(dayOffset, h, m) {
+      var base = new Date(now + dayOffset * D);
+      var parts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(base);
+      return new Date(parts + "T" + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":00+05:30").toISOString();
+    }
+    function ymd(dayOffset) { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now + dayOffset * D)); }
+    var calls = [
+      { id: 10, started_at: iso(-25 * MIN), duration_s: 74, outcome: "booked", latency_ms_p50: 960, latency_ms_p95: 1210, summary: "Caller booked a general physician visit for tomorrow morning.", transcript: "Receptionist: Hello, this is Sunrise Family Clinic. The call may be recorded. How can I help?\nCaller: I want to see Dr. Rao tomorrow morning.\nReceptionist: One moment. I have 9:40, 10:00 or 10:20.\nCaller: 9:40 please, for Imran Sheikh.\nReceptionist: Booked Dr. Meera Rao tomorrow at 9:40 AM for Imran Sheikh." },
+      { id: 9, started_at: iso(-3 * H), duration_s: 41, outcome: "faq", latency_ms_p50: 1010, latency_ms_p95: 1330, summary: "Caller asked the price of a root canal and was told 6,000 to 9,000 rupees.", transcript: "Receptionist: Hello, this is Sunrise Family Clinic. How can I help?\nCaller: Do you do root canals and how much is it?\nReceptionist: Yes, Dr. Shetty does root canals. It costs between six and nine thousand rupees, usually over two visits." },
+      { id: 8, started_at: iso(-7 * H), duration_s: 58, outcome: "booked", latency_ms_p50: 930, latency_ms_p95: 1180, summary: "Caller booked a dental consultation for this afternoon.", transcript: "Caller: Is the dentist free this afternoon?\nReceptionist: I have 5:00 PM with Dr. Shetty.\nCaller: Book it for Sneha Kulkarni.\nReceptionist: Done, today at 5:00 PM." },
+      { id: 7, started_at: iso(-1 * D - 2 * H), duration_s: 33, outcome: "cancelled", latency_ms_p50: 890, latency_ms_p95: 1100, summary: "Caller cancelled tomorrow's appointment.", transcript: "Caller: I need to cancel my appointment.\nReceptionist: Which number was it booked with?\nCaller: 9000000111.\nReceptionist: Your appointment is cancelled." },
+      { id: 6, started_at: iso(-1 * D - 5 * H), duration_s: 29, outcome: "callback", latency_ms_p50: 1040, latency_ms_p95: 1290, summary: "Caller asked about test reports; a callback was requested.", transcript: "Caller: Can someone explain my blood test reports?\nReceptionist: I can't advise on that, but I can ask the clinic to call you back.\nCaller: Yes please." },
+      { id: 5, started_at: iso(-2 * D - 1 * H), duration_s: 18, outcome: "emergency", latency_ms_p50: 780, latency_ms_p95: 910, summary: "Caller described chest pain and was told to call 112 immediately.", transcript: "Caller (emergency phrase, not sent to the assistant): My father has severe chest pain.\nReceptionist: This sounds like an emergency. Please call one one two right now, or go to the nearest emergency room." },
+      { id: 4, started_at: iso(-2 * D - 6 * H), duration_s: 47, outcome: "faq", latency_ms_p50: 940, latency_ms_p95: 1240, summary: "Caller asked about opening hours and parking.", transcript: "Caller: What time do you open on Saturday and is there parking?\nReceptionist: Saturday we are open nine to one, and there is free two-wheeler parking." },
+      { id: 3, started_at: iso(-3 * D - 3 * H), duration_s: 12, outcome: "dropped", latency_ms_p50: 1120, latency_ms_p95: 1120, summary: "Caller hung up before saying what they needed.", transcript: "Receptionist: Hello, this is Sunrise Family Clinic. How can I help?" },
+      { id: 2, started_at: iso(-4 * D - 4 * H), duration_s: 66, outcome: "booked", latency_ms_p50: 990, latency_ms_p95: 1260, summary: "Caller booked Dr. Rao for next week.", transcript: "Caller: Dr. Rao on Monday morning please.\nReceptionist: I have 9:00 or 9:20.\nCaller: 9:00 for Arjun Pillai.\nReceptionist: Booked." },
+      { id: 1, started_at: iso(-5 * D - 2 * H), duration_s: 38, outcome: "availability", latency_ms_p50: 900, latency_ms_p95: 1150, summary: "Caller checked Saturday availability but did not book.", transcript: "Caller: Is Dr. Shetty free on Saturday?\nReceptionist: Saturday morning has 10:00 and 10:30 open.\nCaller: I'll call back, thanks." }
+    ];
+    var outcomes = {}; calls.forEach(function (c) { outcomes[c.outcome] = (outcomes[c.outcome] || 0) + 1; });
+    var daily = [];
+    for (var i = -6; i <= 0; i++) {
+      var key = ymd(i), n = calls.filter(function (c) { return ymd(Math.round((new Date(c.started_at).getTime() - now) / D)) === key; }).length;
+      daily.push({ day: key, calls: n, bookings: Math.max(0, n - 1) });
+    }
+    var sample = [["Ananya Iyer", 1, 0, 9, 20], ["Rohan Gowda", 1, 0, 10, 0], ["Priya Nair", 2, 0, 11, 30], ["Karthik Reddy", 1, 0, 16, 40], ["Sneha Kulkarni", 2, 0, 17, 0], ["Imran Sheikh", 1, 1, 9, 40], ["Lakshmi Bhat", 2, 1, 10, 30], ["Vikram Hegde", 1, 2, 12, 20], ["Meena Joshi", 2, 3, 15, 0], ["Arjun Pillai", 1, 4, 9, 0]];
+    var docs = { 1: "Dr. Meera Rao", 2: "Dr. Arjun Shetty" };
+    var appts = sample.map(function (s, i) { return { id: 100 + i, patient: s[0], phone: "90000001" + String(i + 1).padStart(2, "0"), doctor: docs[s[1]], dayOffset: s[2], starts_at: at(s[2], s[3], s[4]), source: "demo" }; });
+    return {
+      clinic: "Sunrise Family Clinic", generated_at: iso(0),
+      today: appts.filter(function (a) { return a.dayOffset === 0; }),
+      upcoming: appts.filter(function (a) { return a.dayOffset > 0; }),
+      callbacks: [
+        { id: 2, name: "Suresh Kamath", phone: "9000000122", reason: "Asked about a procedure not listed in the documents", created_at: iso(-4 * H) },
+        { id: 1, name: "Kavya Rao", phone: "9000000121", reason: "Wants to discuss test reports with the doctor", created_at: iso(-1 * D - 5 * H) }
+      ],
+      calls: calls, daily: daily,
+      stats: { days: 7, calls: calls.length, emergencies: 1, avg_duration_s: 42, median_p50_ms: 950, p95_ms: 1260, outcomes: outcomes, bookings: 11, cancellations: 1, open_callbacks: 2 }
+    };
+  }
+
+  // ---- data loading ----
+  var demo = /(^|[?&])demo(=1|=true|&|$)/.test(location.search);
+  var inFlight = false, timer = null;
+
+  function openSettings() {
+    $("url").value = load("dash.url") || DEFAULT_URL;
+    $("key").value = ""; $("key").type = "password"; $("showkey").textContent = "Show"; $("showkey").setAttribute("aria-pressed", "false");
+    $("forget-row").hidden = !load("dash.key");
+    var dlg = $("dlg");
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+  }
+  function closeSettings() { var dlg = $("dlg"); if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
+
+  function startDemo() {
+    demo = true; closeSettings();
+    setStatus("demo", "Sample data");
+    banner("info", "You are looking at sample data. Nothing here is real.", [{ label: "Connect to my clinic", primary: true, run: function () { demo = false; try { history.replaceState(null, "", location.pathname); } catch (e) { /* ignore */ } load("dash.key") ? fetchData() : openSettings(); } }]);
+    render(demoData());
+  }
+
   function fetchData() {
+    if (demo) { startDemo(); return; }
     var url = load("dash.url"), key = load("dash.key");
-    if (!url || !key) { openSettings(); return; }
-    return fetch(url, { headers: { "Authorization": "Bearer " + key } })
+    if (!url || !key) { setStatus("idle", "Not connected"); banner("info", "Connect the dashboard to your clinic to see live data.", [{ label: "Connect", primary: true, run: openSettings }, { label: "See sample data", run: startDemo }]); openSettings(); return; }
+    if (inFlight) return;
+    inFlight = true;
+    $("main").classList.add("loading"); $("refresh").classList.add("spin");
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, FETCH_TIMEOUT_MS);
+    fetch(url, { headers: { "Authorization": "Bearer " + key }, signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth");
-        if (!r.ok) throw new Error("http " + r.status);
+        if (r.status === 401 || r.status === 403) { var e = new Error("auth"); e.kind = "auth"; throw e; }
+        if (!r.ok) { var e2 = new Error("http " + r.status); e2.kind = "http"; throw e2; }
         return r.json();
       })
-      .then(function (d) { banner(""); render(d); })
+      .then(function (d) { banner("", ""); setStatus("live", "Live"); render(d); })
       .catch(function (e) {
-        if (e.message === "auth") banner("The access key was not accepted. Open Settings and check it.", true);
-        else banner("Cannot reach the clinic API at " + url + ". Is n8n running? The last data shown may be out of date.", true);
-      });
+        if (e && e.kind === "auth") {
+          setStatus("error", "Key rejected");
+          banner("error", "The access key was not accepted, so no data can be shown.", [{ label: "Update key", primary: true, run: openSettings }]);
+        } else if (e && e.kind === "http") {
+          setStatus("error", "Server error");
+          banner("error", "The clinic server answered with an error (" + String(e.message).replace("http ", "") + ")." + (hasData ? " Showing the last data received." : ""), [{ label: "Try again", run: fetchData }]);
+        } else {
+          setStatus("error", "Offline");
+          banner("error", "Can't reach the clinic server at " + url + ". Check that n8n is running." + (hasData ? " Showing the last data received." : ""), [{ label: "Try again", primary: true, run: fetchData }, { label: "Settings", run: openSettings }]);
+        }
+      })
+      .then(function () { clearTimeout(to); inFlight = false; $("main").classList.remove("loading"); $("refresh").classList.remove("spin"); });
   }
 
   function schedule() {
     if (timer) clearInterval(timer);
-    timer = setInterval(function () { if (!document.hidden) fetchData(); }, 30000);
+    timer = setInterval(function () { if (!document.hidden && !demo) fetchData(); }, REFRESH_MS);
   }
 
-  // ---- settings dialog ----
-  function openSettings() {
-    $("url").value = load("dash.url") || DEFAULT_URL;
-    $("key").value = "";
-    var dlg = $("dlg");
-    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
-  }
+  // ---- wiring ----
+  $("refresh").addEventListener("click", fetchData);
   $("settings").addEventListener("click", openSettings);
-  $("cancel").addEventListener("click", function () { $("dlg").close(); });
-  $("refresh").addEventListener("click", function () { fetchData(); });
+  $("cancel").addEventListener("click", closeSettings);
+  $("demo").addEventListener("click", startDemo);
+  $("showkey").addEventListener("click", function () {
+    var k = $("key"), show = k.type === "password";
+    k.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show"; this.setAttribute("aria-pressed", String(show));
+  });
+  $("forget").addEventListener("click", function () { drop("dash.key"); closeSettings(); setStatus("idle", "Not connected"); banner("info", "The saved key was removed from this browser.", [{ label: "Connect", primary: true, run: openSettings }]); });
   $("form").addEventListener("submit", function () {
-    save("dash.url", $("url").value.trim());
-    save("dash.key", $("key").value.trim());
+    demo = false;
+    save("dash.url", $("url").value.trim()); save("dash.key", $("key").value.trim());
     setTimeout(fetchData, 0);
   });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !demo) fetchData(); });
+  window.addEventListener("scroll", hideTip, { passive: true });
 
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) fetchData(); });
+  renderWaiting();
   schedule();
   fetchData();
 })();
