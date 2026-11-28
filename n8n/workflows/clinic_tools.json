@@ -249,6 +249,32 @@
           "queryReplacement": "={{ [ $fromAI('question', 'the caller question in general words, no names or numbers', 'string') ] }}"
         }
       }
+    },
+    {
+      "id": "tool-get_reminder_code",
+      "name": "get_reminder_code",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        600,
+        450
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pg-clinic",
+          "name": "Clinic Postgres"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Only when the caller says yes to Telegram appointment reminders: returns a 6 digit code. Read it out digit by digit and tell them to send it to the clinic's Telegram bot. It works for 30 minutes.",
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT request_reminder_code($1::text) AS code",
+        "options": {
+          "queryReplacement": "={{ [ $fromAI('phone', '10 digit mobile number the booking was made with', 'string') ] }}"
+        }
+      }
     }
   ],
   "connections": {
@@ -341,6 +367,17 @@
       ]
     },
     "log_unanswered_question": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clinic MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_reminder_code": {
       "ai_tool": [
         [
           {

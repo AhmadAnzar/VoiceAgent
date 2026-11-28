@@ -1,3 +1,4 @@
+
 openapi: 3.0.3
 info:
   title: Voice Receptionist API
@@ -280,6 +281,30 @@ paths:
       security: [{ botKey: [] }]
       responses:
         "200": { description: Started. }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /telegram-message:
+    post:
+      tags: [Bot]
+      operationId: telegramMessage
+      summary: Pass a patient's Telegram message to the reminder logic
+      description: |
+        Called by `scripts/telegram_poller.py` for every message the clinic's Telegram bot receives.
+        The reply (opt-in code, CANCEL, STOP or help text) is sent back to the same chat. Replies
+        immediately; the message is handled in the background.
+      security: [{ botKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chat_id, text]
+              properties:
+                chat_id: { type: integer, format: int64 }
+                text: { type: string }
+      responses:
+        "200": { description: Received. }
         "403": { $ref: "#/components/responses/Forbidden" }
 
   /send-digest:

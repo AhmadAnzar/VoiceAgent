@@ -17,6 +17,7 @@ matching phone number) are enforced in the database, not in the prompt.
 | [`search_clinic_docs`](#search_clinic_docs) | Search the clinic's documents (hours, fees, doctors, procedures, insurance, policies, directions). | knowledge-base search |
 | [`reschedule_appointment`](#reschedule_appointment) | Move an upcoming appointment to a new slot in one safe step: it books the new time and cancels the old one, or does neither. | database function |
 | [`log_unanswered_question`](#log_unanswered_question) | Call this when search_clinic_docs did not answer the caller's question, before you say you are not sure. | database function |
+| [`get_reminder_code`](#get_reminder_code) | Only when the caller says yes to Telegram appointment reminders: returns a 6 digit code. | database function |
 
 ## find_slots
 
@@ -92,3 +93,11 @@ Call this when search_clinic_docs did not answer the caller's question, before y
 | Parameter | Type | Meaning | Default |
 |---|---|---|---|
 | `question` | string | the caller question in general words, no names or numbers | required |
+
+## get_reminder_code
+
+Only when the caller says yes to Telegram appointment reminders: returns a 6 digit code. Read it out digit by digit and tell them to send it to the clinic's Telegram bot. It works for 30 minutes.
+
+| Parameter | Type | Meaning | Default |
+|---|---|---|---|
+| `phone` | string | 10 digit mobile number the booking was made with | required |
