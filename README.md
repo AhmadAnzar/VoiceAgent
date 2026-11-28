@@ -13,7 +13,7 @@ All demo data is synthetic. English only for now.
 ```
 Browser (WebRTC)
    |
-Pipecat bot (bot/server)
+Pipecat bot (bot/)
    |  speech-to-text -> emergency guardrail -> LLM (Groq) -> text-to-speech
    |
    +-- MCP over HTTP (bearer token) --> n8n "Clinic MCP Tools"
@@ -55,7 +55,7 @@ docker exec infra-ollama-1 ollama pull nomic-embed-text
 # 2. Import the workflows and credentials into n8n (see n8n/README.md)
 
 # 3. The bot
-cd bot/server
+cd bot
 cp .env.example .env                    # add GROQ_API_KEY, GROQ_MODEL, N8N_MCP_TOKEN, ...
 uv sync
 uv run bot.py                           # open http://localhost:7860/client/
@@ -75,12 +75,12 @@ curl -X POST http://localhost:5678/webhook/ingest-doc \
 ```
 
 Everything the bot, the evals and the tests write belongs in `logs/`, which git ignores. Nothing
-is written to the project root or to `bot/server`. Delete `logs/` any time to reclaim space.
+is written to the project root or to `bot/`. Delete `logs/` any time to reclaim space.
 
 ## Before a call: preflight
 
 ```bash
-cd bot/server && uv run python ../../scripts/preflight.py
+cd bot && uv run python ../scripts/preflight.py
 ```
 
 Checks n8n, webhook security, the MCP tools, the database, the embedding model, the Groq key and
@@ -98,7 +98,7 @@ python -m http.server 8080 -d dashboard      # then open http://localhost:8080
 ```
 
 On first load it asks for the API address (`http://localhost:5678/webhook/dashboard-data`) and the
-access key (`DASHBOARD_KEY` in `bot/server/.env`, a separate secret from the bot's key). Both are
+access key (`DASHBOARD_KEY` in `bot/.env`, a separate secret from the bot's key). Both are
 kept only in the browser. Open `http://localhost:8080/?demo=1` to see it with built-in sample data
 and no backend at all.
 
@@ -118,10 +118,10 @@ screenshot (`db/demo/demo_data_remove.sql` removes them); keep them out when mea
 |---|---|---|
 | Booking SQL (slots, double-booking, cancel rules) | `uv run --with pytest --with "psycopg[binary]" pytest tests` | Postgres container |
 | Guardrail and call-log logic | same command | nothing |
-| Behavioural evals (scripted conversations in text mode) | `cd bot/server && uv run pipecat eval run evals/receptionist.yaml -v --logs-dir ../../logs/evals` | bot running, n8n up, Groq key |
+| Behavioural evals (scripted conversations in text mode) | `cd bot && uv run pipecat eval run evals/receptionist.yaml -v --logs-dir ../logs/evals` | bot running, n8n up, Groq key |
 
 The evals drive the real bot, tools and database. Remove test rows afterwards with
-`docker exec -i infra-postgres-1 psql -U clinic -d clinic < bot/server/evals/cleanup.sql`.
+`docker exec -i infra-postgres-1 psql -U clinic -d clinic < bot/evals/cleanup.sql`.
 
 ## Latency
 
@@ -151,7 +151,7 @@ What the breakdown showed:
   starts. That brings first audio to about 1 s, but the real answer still follows about 0.8 s later.
   Set `TOOL_FILLER=off` to measure the true answer latency.
 
-Switch stacks in `bot/server/.env`, or for one run with shell variables (shell variables win over `.env`): `VOICE_PROVIDER=groq|sarvam`, or
+Switch stacks in `bot/.env`, or for one run with shell variables (shell variables win over `.env`): `VOICE_PROVIDER=groq|sarvam`, or
 per stage `STT_PROVIDER` and `TTS_PROVIDER` (`groq`, `sarvam`; TTS also `kokoro`), and `GROQ_MODEL`.
 
 ```sql

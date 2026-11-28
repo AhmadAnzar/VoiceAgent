@@ -12,7 +12,7 @@ Goal: a demoable AI voice receptionist for one clinic. A browser voice call book
 | UI | No custom dashboard. Use the database table view, Telegram alerts and the n8n editor. |
 | Data | Postgres + pgvector (local Docker for now; Neon later is only a connection string), 768-dim embeddings from local Ollama `nomic-embed-text`. |
 | Tenancy | Single hardcoded clinic. Keep a `clinic_id` column so multi-tenant is possible later. |
-| Voice stack | Dev: Groq Whisper (STT), Groq LLM, Groq Orpheus (TTS), English only. Demo/Indic: Sarvam STT+TTS. Switch with `VOICE_PROVIDER=groq|sarvam` in `bot/server/.env`. |
+| Voice stack | Dev: Groq Whisper (STT), Groq LLM, Groq Orpheus (TTS), English only. Demo/Indic: Sarvam STT+TTS. Switch with `VOICE_PROVIDER=groq|sarvam` in `bot/.env`. |
 | Tools | n8n MCP Server Trigger, called from Pipecat's `MCPClient` |
 | Knowledge base | PDF upload webhook, plus link-shared Google Docs polled every 15 min (no OAuth). |
 
@@ -93,7 +93,7 @@ Rules:
 Do not start a block until the previous gate passes. Each gate must be something you can demo.
 
 ### Friday night (1-2h): de-risk
-- Scaffolded in `bot/server` with `pipecat init` (SmallWebRTC, Sarvam STT, Groq LLM, Sarvam TTS). Feed your coding agent `https://docs.pipecat.ai/llms.txt`.
+- Scaffolded in `bot/` with `pipecat init` (since reorganised into the `voiceagent` package) (SmallWebRTC, Sarvam STT, Groq LLM, Sarvam TTS). Feed your coding agent `https://docs.pipecat.ai/llms.txt`.
 - Check that Sarvam credits work (docs say 100, pricing page says 1,000) and that Groq free-tier rate limits and the chosen model are enough.
 - Start n8n with Docker and open the tunnel.
 - **Gate:** you can talk to the bot in the browser, and it replies in English with interruption working.
