@@ -38,7 +38,7 @@ The MCP endpoint is `http://localhost:5678/mcp/clinic-tools`. After a restart, g
 
 Create a bot with @BotFather, message it once, then store the chat id on the clinic row
 (`UPDATE clinics SET telegram_chat_id = '<id>' WHERE id = 1;`) and add a `telegramApi` credential
-with id `telegram-bot`. Database triggers (`db/003_notifications.sql`) do the rest.
+with id `telegram-bot`. Database triggers (`db/migrations/003_notifications.sql`) do the rest.
 
 ## Syncing Google Docs
 

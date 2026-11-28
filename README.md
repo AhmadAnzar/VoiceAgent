@@ -34,7 +34,7 @@ Schedule (9 PM) --> n8n "Nightly Digest" --> owner_digest() --> Telegram
 ```
 
 - The LLM never touches the database. It can only call the n8n tools, and the booking rules live
-  in Postgres functions (`db/001_schema.sql`), including a partial unique index that makes
+  in Postgres functions (`db/migrations/001_schema.sql`), including a partial unique index that makes
   double-booking impossible.
 - The emergency guardrail is deterministic code that runs before the LLM. On phrases like
   "chest pain" it speaks a fixed "call 112" message and the model never answers the turn.

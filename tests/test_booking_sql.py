@@ -1,4 +1,4 @@
-"""Tests for the booking SQL functions in db/001_schema.sql.
+"""Tests for the booking SQL functions in db/migrations/001_schema.sql.
 
 Run against the local dev Postgres (docker compose up -d):
     uv run --with pytest --with "psycopg[binary]" pytest tests -v

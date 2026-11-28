@@ -1,4 +1,4 @@
-"""Tests for dashboard_snapshot() in db/005_dashboard.sql."""
+"""Tests for dashboard_snapshot() in db/migrations/R__dashboard_snapshot.sql."""
 
 import json
 
