@@ -1,7 +1,6 @@
 """The migration runner, tested against throwaway databases on the dev Postgres."""
 
 import importlib.util
-import os
 import pathlib
 import uuid
 
@@ -9,16 +8,16 @@ import psycopg
 import pytest
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-import conftest as shared
+from dburl import database_url
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("migrate", ROOT / "db" / "migrate.py")
 migrate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(migrate)
 
 
 def base_url():
-    return os.getenv("DATABASE_URL") or f"postgresql://clinic:{shared._password()}@localhost:5433/clinic"
+    return database_url()
 
 
 @pytest.fixture()

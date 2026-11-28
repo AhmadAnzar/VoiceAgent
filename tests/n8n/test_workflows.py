@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = sorted((ROOT / "n8n" / "workflows").glob("*.json"))
 CREDENTIALS = {c["id"] for c in json.loads((ROOT / "n8n" / "credentials.example.json").read_text(encoding="utf-8"))}
 
