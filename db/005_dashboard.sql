@@ -2,7 +2,7 @@
 -- as is, so the shape lives in one tested place. All times are timestamptz; the page formats them
 -- in Asia/Kolkata. Stats cover the last 7 days.
 
-CREATE FUNCTION dashboard_snapshot() RETURNS json AS $$
+CREATE OR REPLACE FUNCTION dashboard_snapshot() RETURNS json AS $$
   SELECT json_build_object(
     'generated_at', now(),
     'clinic', (SELECT name FROM clinics WHERE id = 1),
@@ -36,6 +36,19 @@ CREATE FUNCTION dashboard_snapshot() RETURNS json AS $$
         SELECT id, started_at, duration_s, outcome, summary, transcript, latency_ms_p50, latency_ms_p95
         FROM calls ORDER BY started_at DESC LIMIT 20
       ) t), '[]'::json),
+
+    -- One entry per day for the last 7 days (oldest first), zero-filled, for the calls chart.
+    'daily', (
+      SELECT json_agg(
+               json_build_object('day', g.d::date, 'calls', COALESCE(c.n, 0), 'bookings', COALESCE(b.n, 0))
+               ORDER BY g.d)
+      FROM generate_series((now() AT TIME ZONE 'Asia/Kolkata')::date - 6,
+                           (now() AT TIME ZONE 'Asia/Kolkata')::date, interval '1 day') AS g(d)
+      LEFT JOIN (SELECT (started_at AT TIME ZONE 'Asia/Kolkata')::date AS day, count(*) AS n
+                 FROM calls GROUP BY 1) c ON c.day = g.d::date
+      LEFT JOIN (SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day, count(*) AS n
+                 FROM appointments GROUP BY 1) b ON b.day = g.d::date
+    ),
 
     'stats', (
       SELECT json_build_object(

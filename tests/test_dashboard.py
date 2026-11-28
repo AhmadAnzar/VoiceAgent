@@ -76,3 +76,26 @@ def test_old_calls_are_outside_the_stats_window(cur):
     )
     cur.execute("SELECT (dashboard_snapshot()::jsonb -> 'stats' ->> 'calls')::int")
     assert cur.fetchone()[0] == before
+
+
+def test_daily_series_covers_seven_days_oldest_first_and_counts_calls(cur):
+    cur.execute(
+        "INSERT INTO calls (clinic_id, started_at, outcome, transcript) VALUES "
+        "(1, now(), 'faq', 'a'), (1, now(), 'booked', 'b'), (1, now() - interval '2 days', 'faq', 'c')"
+    )
+    s = snapshot(cur)
+    daily = s["daily"]
+    assert len(daily) == 7
+    days = [d["day"] for d in daily]
+    assert days == sorted(days), "oldest day first"
+    assert len(set(days)) == 7, "no duplicate or missing days"
+    assert daily[-1]["calls"] >= 2, "today includes the two calls inserted now"
+    assert daily[-3]["calls"] >= 1, "two days ago includes the older call"
+    assert all(isinstance(d["calls"], int) and d["calls"] >= 0 for d in daily)
+
+
+def test_daily_series_counts_bookings_by_creation_day(cur):
+    cur.execute("SELECT doctor_id, starts_at FROM find_slots(1, now(), now() + interval '6 days', 1)")
+    doctor_id, starts_at = cur.fetchone()
+    cur.execute("SELECT book_appointment(%s, %s, 'Daily Count', '9876543210')", (doctor_id, starts_at))
+    assert snapshot(cur)["daily"][-1]["bookings"] >= 1
