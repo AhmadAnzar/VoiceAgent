@@ -1,9 +1,8 @@
 .docs
-# local run logs
-bot_run.log
-__pycache__/
-voice_eval.log
+# Everything the bot, evals and tests write lives in logs/ and stays out of git.
+logs/
+*.log
 recordings/
 eval-runs/
-*.log
 dashboard/test_fixture.json
+__pycache__/
