@@ -35,7 +35,7 @@ jobs:
 
       - name: Load schema, seed data and triggers
         run: |
-          for f in db/001_schema.sql db/002_seed.sql db/003_notifications.sql db/004_doc_sources.sql db/005_dashboard.sql db/006_constraints.sql; do
+          for f in db/001_schema.sql db/002_seed.sql db/003_notifications.sql db/004_doc_sources.sql db/005_dashboard.sql db/006_constraints.sql db/007_reschedule.sql; do
             psql -h localhost -U clinic -d clinic -v ON_ERROR_STOP=1 -f "$f"
           done
 
