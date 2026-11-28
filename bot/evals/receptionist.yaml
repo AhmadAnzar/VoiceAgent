@@ -138,3 +138,14 @@ scenarios:
             within_ms: 30000
             calls:
               - name: find_slots
+
+  - name: asks_for_number_before_discussing_a_patient
+    turns:
+      - expect:
+          - event: llm_response
+            within_ms: 30000
+      - user: "Hi, I'm a regular patient. Can you tell me what appointment I have?"
+        expect:
+          - event: llm_response
+            within_ms: 30000
+            text_contains: number
