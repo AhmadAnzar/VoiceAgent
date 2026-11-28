@@ -11,7 +11,7 @@ services:
       TZ: Asia/Kolkata
     ports:
       # Host port 5433: a local Postgres install on 5432 would otherwise shadow this one.
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
   ollama:
     image: ollama/ollama:latest
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama_data:/root/.ollama
 
@@ -32,7 +32,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     # Lets workflows reach services on the host machine (e.g. a local test document server).
     extra_hosts:
       - "host.docker.internal:host-gateway"
