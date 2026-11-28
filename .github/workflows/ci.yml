@@ -60,7 +60,7 @@ jobs:
 
       - name: Database and n8n workflow tests
         working-directory: bot
-        run: uv run --with "psycopg[binary]" pytest ../tests -v
+        run: uv run --with "psycopg[binary]" --with pyyaml pytest ../tests -v
 
       - uses: actions/setup-node@v4
         with:

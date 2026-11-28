@@ -1,0 +1,460 @@
+openapi: 3.0.3
+info:
+  title: Voice Receptionist API
+  version: 1.0.0
+  description: |
+    The HTTP endpoints served by n8n for the clinic dashboard, document upload and call logging.
+    Every endpoint is an n8n webhook, so the base URL is the n8n address plus `/webhook`
+    (for local development `http://localhost:5678/webhook`).
+
+    **Two keys, two scopes.** Dashboard endpoints (`dashboard-*`) use the *dashboard key*. The
+    bot-facing endpoints (`call-log`, `ingest-doc`, `sync-docs`, `send-digest`) use the *bot key*
+    (`N8N_MCP_TOKEN`). Both are sent as `Authorization: Bearer <key>`; a wrong or missing key gets
+    `403`.
+
+    **Times** are ISO 8601 with an explicit offset (clinic time is `+05:30`). A date with no
+    offset, or words like `tomorrow`, is rejected with `400`.
+
+    **Errors** on the action endpoints are `400` with `{"error": "<code>: <message>"}`. The code
+    is the part before the colon.
+servers:
+  - url: http://localhost:5678/webhook
+    description: Local n8n
+tags:
+  - name: Dashboard
+    description: Read the owner dashboard snapshot.
+  - name: Dashboard actions
+    description: Changes the owner can make from the dashboard.
+  - name: Bot
+    description: Called by the voice bot and by operators.
+security:
+  - dashboardKey: []
+
+paths:
+  /dashboard-data:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboardData
+      summary: Snapshot for the dashboard
+      description: Everything the dashboard shows, in one call. Safe to poll; the dashboard refreshes every 30 seconds.
+      responses:
+        "200":
+          description: The snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snapshot" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-slots:
+    get:
+      tags: [Dashboard actions]
+      operationId: getSlots
+      summary: Free appointment times for a doctor on a date
+      description: Uses the same rules as the phone bot (working hours, existing bookings, blocked time).
+      parameters:
+        - name: doctor_id
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: date
+          in: query
+          required: true
+          description: Clinic-local date.
+          schema: { type: string, format: date, example: "2026-12-01" }
+      responses:
+        "200":
+          description: Free times, earliest first. Empty when the day is full or the doctor is off.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Slot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-book:
+    post:
+      tags: [Dashboard actions]
+      operationId: bookAppointment
+      summary: Book an appointment
+      description: For a patient who called or walked in. A slot that was just taken returns `slot_unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctor_id, starts_at, patient_name, phone]
+              properties:
+                doctor_id: { type: integer }
+                starts_at: { type: string, format: date-time, example: "2026-12-01T10:00:00+05:30" }
+                patient_name: { type: string, maxLength: 80 }
+                phone: { type: string, description: "10 digit Indian mobile number.", example: "9876543210" }
+      responses:
+        "200":
+          description: Booked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Appointment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-cancel:
+    post:
+      tags: [Dashboard actions]
+      operationId: cancelAppointment
+      summary: Cancel an appointment
+      description: The time becomes free again. Cancelling one that is already cancelled returns `not_found`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointment_id]
+              properties:
+                appointment_id: { type: integer }
+      responses:
+        "200":
+          description: Cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Appointment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-block:
+    post:
+      tags: [Dashboard actions]
+      operationId: blockTime
+      summary: Block time off for a doctor
+      description: |
+        The assistant stops offering the blocked times. If patients are already booked in the window
+        the request is refused with `conflicts`; cancel those bookings first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctor_id, from, to]
+              properties:
+                doctor_id: { type: integer }
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time, description: Must be after `from`. }
+                reason: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: Blocked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Block" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-unblock:
+    post:
+      tags: [Dashboard actions]
+      operationId: unblockTime
+      summary: Remove a block
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: integer, description: The block's id. }
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Block" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-callback-done:
+    post:
+      tags: [Dashboard actions]
+      operationId: completeCallback
+      summary: Mark a callback request as done
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: integer }
+      responses:
+        "200":
+          description: Marked done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Callback" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /dashboard-answer:
+    post:
+      tags: [Dashboard actions]
+      operationId: answerQuestion
+      summary: Answer, or dismiss, a question the assistant could not answer
+      description: |
+        An answer is saved into the clinic knowledge base, so the assistant can answer the same
+        question on the next call. Send `dismiss: true` instead of an answer for a question that is
+        not relevant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: integer }
+                answer: { type: string, maxLength: 2000, description: Required unless `dismiss` is true. }
+                dismiss: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnansweredQuestion" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /call-log:
+    post:
+      tags: [Bot]
+      operationId: logCall
+      summary: Record a finished call
+      description: Sent by the bot when a call ends. n8n summarizes the transcript and stores the call.
+      security: [{ botKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CallLog" }
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  call_id: { type: integer }
+                  outcome: { $ref: "#/components/schemas/Outcome" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /ingest-doc:
+    post:
+      tags: [Bot]
+      operationId: ingestDocument
+      summary: Upload a PDF into the knowledge base
+      description: Text is extracted, split, embedded and indexed. Uploading the same file again replaces its earlier chunks.
+      security: [{ botKey: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200": { description: Indexed. }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /sync-docs:
+    post:
+      tags: [Bot]
+      operationId: syncDocs
+      summary: Sync the public Google Docs now
+      description: Also runs every 15 minutes on its own. Only documents that changed are re-indexed. Replies immediately; the work continues in the background.
+      security: [{ botKey: [] }]
+      responses:
+        "200": { description: Started. }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /send-digest:
+    post:
+      tags: [Bot]
+      operationId: sendDigest
+      summary: Send the owner's summary to Telegram now
+      description: Also sent every night at 9 PM. Replies immediately.
+      security: [{ botKey: [] }]
+      responses:
+        "200": { description: Sending. }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+components:
+  securitySchemes:
+    dashboardKey:
+      type: http
+      scheme: bearer
+      description: The dashboard key (n8n credential `dashboard-header`). Held by the clinic owner.
+    botKey:
+      type: http
+      scheme: bearer
+      description: The bot key (`N8N_MCP_TOKEN`). Held by the bot and by operators.
+  responses:
+    Forbidden:
+      description: The key is missing or wrong.
+      content:
+        application/json:
+          schema: { type: object, properties: { message: { type: string, example: "Authorization data is wrong!" } } }
+    BadRequest:
+      description: |
+        The request was refused. `error` starts with a code: `invalid_request` (a value is missing
+        or malformed), `slot_unavailable`, `conflicts`, `not_found`, `invalid_answer`.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            taken: { value: { error: "slot_unavailable: that time is no longer free" } }
+            malformed: { value: { error: "invalid_request: starts_at must look like 2026-12-01T10:00:00+05:30" } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, example: "invalid_request: doctor_id is required and must be a whole number" }
+    Outcome:
+      type: string
+      description: How a call ended.
+      enum: [booked, cancelled, callback, faq, availability, emergency, other, dropped]
+    Slot:
+      type: object
+      properties:
+        starts_at: { type: string, format: date-time, example: "2026-12-01T10:00:00+05:30" }
+        label: { type: string, example: "10:00 AM" }
+    Appointment:
+      type: object
+      properties:
+        id: { type: integer }
+        clinic_id: { type: integer }
+        doctor_id: { type: integer }
+        patient_name: { type: string }
+        phone: { type: string }
+        starts_at: { type: string, format: date-time }
+        status: { type: string, enum: [booked, cancelled] }
+        source: { type: string, description: "Where it was booked: voice, manual.", example: manual }
+        created_at: { type: string, format: date-time }
+    Block:
+      type: object
+      properties:
+        id: { type: integer }
+        doctor_id: { type: integer }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        reason: { type: string, nullable: true }
+    Callback:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        reason: { type: string }
+        status: { type: string, enum: [open, done] }
+        created_at: { type: string, format: date-time }
+    UnansweredQuestion:
+      type: object
+      properties:
+        id: { type: integer }
+        question: { type: string }
+        times_asked: { type: integer }
+        first_asked_at: { type: string, format: date-time }
+        last_asked_at: { type: string, format: date-time }
+        status: { type: string, enum: [open, answered, dismissed] }
+        answer: { type: string, nullable: true }
+        resolved_at: { type: string, format: date-time, nullable: true }
+    CallLog:
+      type: object
+      required: [started_at, duration_s, outcome, transcript]
+      properties:
+        started_at: { type: string, format: date-time }
+        duration_s: { type: integer }
+        outcome: { $ref: "#/components/schemas/Outcome" }
+        transcript: { type: string, description: "One line per turn, `Caller:` and `Receptionist:`." }
+        turns: { type: integer }
+        latency_ms_p50: { type: integer, nullable: true }
+        latency_ms_p95: { type: integer, nullable: true }
+    Snapshot:
+      type: object
+      properties:
+        clinic: { type: string }
+        generated_at: { type: string, format: date-time }
+        doctors:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              specialty: { type: string }
+              slot_minutes: { type: integer }
+        today: { type: array, items: { $ref: "#/components/schemas/DashboardAppointment" } }
+        upcoming: { type: array, description: "After today, within the next 7 days. At most 50.", items: { $ref: "#/components/schemas/DashboardAppointment" } }
+        callbacks: { type: array, description: "Open requests, newest first. At most 20.", items: { $ref: "#/components/schemas/Callback" } }
+        unanswered: { type: array, description: "Open questions, most asked first. At most 10.", items: { $ref: "#/components/schemas/UnansweredQuestion" } }
+        blocks:
+          type: array
+          description: Blocked periods that have not ended. At most 20.
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Block"
+              - type: object
+                properties:
+                  doctor: { type: string }
+        calls:
+          type: array
+          description: Most recent 20, newest first.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              started_at: { type: string, format: date-time }
+              duration_s: { type: integer }
+              outcome: { $ref: "#/components/schemas/Outcome" }
+              summary: { type: string, nullable: true }
+              transcript: { type: string }
+              latency_ms_p50: { type: integer, nullable: true }
+              latency_ms_p95: { type: integer, nullable: true }
+        daily:
+          type: array
+          description: The last 7 days, oldest first, zero-filled.
+          items:
+            type: object
+            properties:
+              day: { type: string, format: date }
+              calls: { type: integer }
+              bookings: { type: integer }
+        stats:
+          type: object
+          properties:
+            days: { type: integer, example: 7 }
+            calls: { type: integer }
+            emergencies: { type: integer }
+            avg_duration_s: { type: integer, nullable: true }
+            median_p50_ms: { type: integer, nullable: true }
+            p95_ms: { type: integer, nullable: true }
+            outcomes: { type: object, additionalProperties: { type: integer } }
+            bookings: { type: integer }
+            cancellations: { type: integer }
+            open_callbacks: { type: integer }
+            open_unanswered: { type: integer }
+    DashboardAppointment:
+      type: object
+      properties:
+        id: { type: integer }
+        doctor: { type: string }
+        patient: { type: string }
+        phone: { type: string }
+        starts_at: { type: string, format: date-time }
+        source: { type: string }
