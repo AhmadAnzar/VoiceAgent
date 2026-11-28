@@ -3,7 +3,7 @@
 The bot logs "Voice-to-voice latency: N ms" each time the caller stops speaking and the bot
 starts replying. Turns are grouped by whether a tool was called in between.
 
-    python scripts/latency_report.py bot_run.log
+    python scripts/latency_report.py logs/bot.log
 """
 
 import re
@@ -50,4 +50,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "bot_run.log")
+    main(sys.argv[1] if len(sys.argv) > 1 else "logs/bot.log")

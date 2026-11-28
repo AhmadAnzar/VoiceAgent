@@ -66,6 +66,15 @@ curl -X POST http://localhost:5678/webhook/ingest-doc \
   -H "Authorization: Bearer $N8N_MCP_TOKEN" -F "file=@docs/sample/clinic_info.pdf"
 ```
 
+## Starting the bot (and where logs go)
+
+```powershell
+.\scripts\start_bot.ps1        # runs the bot, shows the log live and saves it to logs/bot.log
+```
+
+Everything the bot, the evals and the tests write belongs in `logs/`, which git ignores. Nothing
+is written to the project root or to `bot/server`. Delete `logs/` any time to reclaim space.
+
 ## Before a call: preflight
 
 ```bash
@@ -100,7 +109,7 @@ inject anything into the page. For screenshots, `db/demo_data.sql` loads clearly
 |---|---|---|
 | Booking SQL (slots, double-booking, cancel rules) | `uv run --with pytest --with "psycopg[binary]" pytest tests` | Postgres container |
 | Guardrail and call-log logic | same command | nothing |
-| Behavioural evals (scripted conversations in text mode) | `cd bot/server && uv run pipecat eval run evals/receptionist.yaml -v` | bot running, n8n up, Groq key |
+| Behavioural evals (scripted conversations in text mode) | `cd bot/server && uv run pipecat eval run evals/receptionist.yaml -v --logs-dir ../../logs/evals` | bot running, n8n up, Groq key |
 
 The evals drive the real bot, tools and database. Remove test rows afterwards with
 `docker exec -i infra-postgres-1 psql -U clinic -d clinic < bot/server/evals/cleanup.sql`.
@@ -108,7 +117,7 @@ The evals drive the real bot, tools and database. Remove test rows afterwards wi
 ## Latency
 
 Each call records the time from the caller finishing a sentence to the bot starting to speak
-(`UserBotLatencyObserver`) and stores p50 and p95 per call; `scripts/latency_report.py bot_run.log`
+(`UserBotLatencyObserver`) and stores p50 and p95 per call; `scripts/latency_report.py logs/bot.log`
 summarises any bot log. The bot also logs a per-turn breakdown (endpointing, transcription, LLM,
 tool, speech synthesis).
 
