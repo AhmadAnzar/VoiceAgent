@@ -23,6 +23,7 @@ Run the bot using::
 import asyncio
 import os
 import random
+import time
 
 from dotenv import load_dotenv
 from loguru import logger
@@ -38,7 +39,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
-from pipecat.runner.types import RunnerArguments, SmallWebRTCRunnerArguments
+from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.groq.llm import GroqLLMService
 from pipecat.services.groq.stt import GroqSTTService
@@ -55,10 +56,26 @@ from calllog import CallRecorder
 from guardrails import EmergencyGuardrail
 from prompts import GREETING_INSTRUCTION, build_system_prompt
 
-load_dotenv(override=True)
+# Real environment variables win over .env, so deployed secrets and shell overrides are respected.
+load_dotenv(override=False)
 
 # Short on purpose: text-to-speech time grows with text length.
 FILLERS = ["One moment.", "Let me check.", "Sure, one second."]
+
+
+def check_config() -> None:
+    """Fail at session start, with a clear message, if a required setting is missing."""
+    default = os.getenv("VOICE_PROVIDER", "groq").lower()
+    stt = os.getenv("STT_PROVIDER", default).lower()
+    tts = os.getenv("TTS_PROVIDER", default).lower()
+    needed = ["GROQ_API_KEY", "GROQ_MODEL"]  # the LLM is always Groq
+    if "sarvam" in (stt, tts):
+        needed.append("SARVAM_API_KEY")
+    if tts == "sarvam":
+        needed.append("SARVAM_VOICE_ID")
+    missing = [name for name in needed if not os.getenv(name)]
+    if missing:
+        raise RuntimeError(f"Missing settings in bot/server/.env: {', '.join(missing)}")
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> None:
@@ -72,6 +89,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             standard web/telephony pipelines don't need it.
     """
     logger.info("Starting bot")
+    check_config()
 
     # Speech services. VOICE_PROVIDER=groq (default; free, English) or sarvam (paid credits,
     # Indian languages, streaming). TTS_PROVIDER may also be kokoro (local). STT_PROVIDER / TTS_PROVIDER override it per stage so the
@@ -136,10 +154,16 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             logger.error(f"Could not load n8n MCP tools, continuing without them: {e!r}")
 
     if os.getenv("TOOL_FILLER", "on").lower() != "off":
+        last_filler = [0.0]
 
         @llm.event_handler("on_function_calls_started")
         async def on_function_calls_started(service, function_calls):
             # Speak a short filler at once so a tool turn is not silent while the tool runs.
+            # Parallel calls or a second call in the same turn must not repeat it.
+            now = time.monotonic()
+            if now - last_filler[0] < 4.0:
+                return
+            last_filler[0] = now
             await tts.queue_frame(TTSSpeakFrame(random.choice(FILLERS), append_to_context=False))
 
     context = LLMContext(tools=tools) if tools else LLMContext()
@@ -152,6 +176,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
 
     async def on_emergency(text: str) -> None:
         recorder.emergency = True
+        recorder.emergency_utterances.append(text)
 
     guardrail = EmergencyGuardrail(on_emergency=on_emergency)
 
@@ -204,14 +229,22 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     async def on_client_connected(transport, client):
         logger.info("Client connected")
 
+    # Headless eval sessions use the eval transport and are not real calls, so they are not
+    # logged. Every other transport (browser, Daily, telephony) is.
+    is_eval = "Eval" in type(transport).__name__
+    logged = [False]
+
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(transport, client):
         logger.info("Client disconnected")
-        # Only genuine browser calls are logged. Headless eval sessions arrive as WebSocket
-        # sessions and are not real calls.
-        if isinstance(runner_args, SmallWebRTCRunnerArguments):
-            await recorder.send(recorder.build_payload(context.get_messages()))
-        await runner.cancel()
+        try:
+            if not is_eval and not logged[0]:
+                logged[0] = True  # the handler can fire more than once; log the call once
+                await recorder.send(recorder.build_payload(context.get_messages()))
+        except Exception as e:  # logging must never keep the session open
+            logger.error(f"Could not record the call: {e!r}")
+        finally:
+            await runner.cancel()
 
     await runner.run()
 
