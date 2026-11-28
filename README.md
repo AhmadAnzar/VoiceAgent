@@ -136,6 +136,24 @@ cannot blank the page; and it shows clear states for a wrong key, an unreachable
 slow one. `db/demo/demo_data.sql` loads clearly fake rows into the database if you need them for a
 screenshot (`db/demo/demo_data_remove.sql` removes them); keep them out when measuring real calls.
 
+## Patient reminders on Telegram
+
+After a booking the bot offers Telegram reminders. If the caller says yes it reads out a 6 digit code
+(valid 30 minutes) and tells them to send it to the clinic's Telegram bot; being on the call proves the
+number is theirs. They then get a reminder in the 24 hours before each appointment, and can reply
+`CANCEL` to cancel the next one or `STOP` to stop. The rules live in `db/migrations/012_reminders.sql`; the
+**Patient Reminders** workflow sends the messages, hourly.
+
+Telegram can only push messages to a public address, which a laptop does not have, so run the poller
+alongside the bot to carry patients' messages to n8n:
+
+```bash
+cd bot && uv run python ../scripts/telegram_poller.py
+```
+
+It uses the same Telegram bot as the owner alerts; the owner's own chat is never answered as a patient.
+Wrong codes lock a chat out for ten minutes. Not yet tried with a real phone.
+
 ## Website widget
 
 `widget/widget.js` adds a "Talk to us" button to any web page and opens the bot in a panel on that

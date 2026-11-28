@@ -11,6 +11,7 @@ python db/migrate.py                                                       # app
 cd bot && uv run python ../scripts/preflight.py                            # checks every link; wait for READY
 .\scripts\start_bot.ps1                                                    # the bot, logs to logs/bot.log
 python -m http.server 8080 -d dashboard                                    # the dashboard
+cd bot && uv run python ../scripts/telegram_poller.py                         # only if patient reminders are used
 ```
 
 | What | Address |
@@ -44,6 +45,7 @@ list of what failed.
 | An action says "conflicts" | Blocking time that has booked patients | Cancel or move those bookings first, then block. |
 | No Telegram alerts | The bot token or chat id is wrong, or the Telegram credential is missing in n8n | Run preflight; send a test with `POST /webhook/send-digest` and the bot key. |
 | New documents are not answered about | Not indexed yet | `POST /webhook/sync-docs` (Google Docs) or `/webhook/ingest-doc` (PDF), then ask again. Check the document is shared as "anyone with the link can view". |
+| Patients' Telegram replies (code, CANCEL, STOP) get no answer | The poller is not running, or the **Patient Reminders** workflow is not published | Start `scripts/telegram_poller.py`; it prints each failure without the token. Reminders themselves go out hourly from n8n and do not need the poller. |
 | A workflow change in the repo is not live | n8n keeps the version you imported | Re-import and publish it, then restart n8n (see n8n/README.md). |
 
 ## Routine tasks
