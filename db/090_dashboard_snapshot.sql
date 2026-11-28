@@ -31,6 +31,19 @@ CREATE OR REPLACE FUNCTION dashboard_snapshot() RETURNS json AS $$
         WHERE status = 'open' ORDER BY created_at DESC LIMIT 20
       ) t), '[]'::json),
 
+    'doctors', COALESCE((
+      SELECT json_agg(row_to_json(t) ORDER BY t.id) FROM (
+        SELECT id, name, specialty, slot_minutes FROM doctors WHERE clinic_id = 1
+      ) t), '[]'::json),
+
+    -- blocked periods that have not ended yet
+    'blocks', COALESCE((
+      SELECT json_agg(row_to_json(t) ORDER BY t.starts_at) FROM (
+        SELECT b.id, b.doctor_id, d.name AS doctor, b.starts_at, b.ends_at, b.reason
+        FROM blocked_slots b JOIN doctors d ON d.id = b.doctor_id
+        WHERE b.ends_at > now() ORDER BY b.starts_at LIMIT 20
+      ) t), '[]'::json),
+
     'unanswered', COALESCE((
       SELECT json_agg(row_to_json(t) ORDER BY t.times_asked DESC, t.last_asked_at DESC) FROM (
         SELECT id, question, times_asked, first_asked_at, last_asked_at
