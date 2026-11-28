@@ -48,6 +48,7 @@ bot/         the voice bot: src/voiceagent/ (session, providers, tools, guardrai
 n8n/         workflows/ (importable), generators/ (scripts that write workflows and docs), credentials template
 db/          migrations/ (ordered, checksummed), demo/ (optional sample data), migrate.py
 dashboard/   static owner page: index.html, css/, js/ modules, tests/
+widget/      "Talk to us" button for a clinic website: widget.js, demo.html, tests/
 infra/       docker-compose for Postgres, n8n and Ollama
 tests/       database, n8n and API tests that read across folders
 scripts/     preflight, start_bot, latency_report, dev.py (task runner)
@@ -135,6 +136,20 @@ cannot blank the page; and it shows clear states for a wrong key, an unreachable
 slow one. `db/demo/demo_data.sql` loads clearly fake rows into the database if you need them for a
 screenshot (`db/demo/demo_data_remove.sql` removes them); keep them out when measuring real calls.
 
+## Website widget
+
+`widget/widget.js` adds a "Talk to us" button to any web page and opens the bot in a panel on that
+page. Add one line to the site, pointing at wherever the bot runs:
+
+```html
+<script src="https://your-host/widget.js" data-bot-url="https://your-bot-host" defer></script>
+```
+
+Try it locally: start the bot, run `python -m http.server 8082 -d widget` and open
+http://localhost:8082/demo.html. Limits to know about: browsers only allow the microphone on https
+(or localhost), so a real site needs the bot behind https, which is not set up here; and the panel shows
+Pipecat's developer client, not a polished patient screen. The widget holds no keys or data.
+
 ## Tests
 
 | What | Command | Needs |
@@ -144,6 +159,7 @@ screenshot (`db/demo/demo_data_remove.sql` removes them); keep them out when mea
 | Workflow invariants, API spec and tool reference drift | same | nothing extra |
 | Guardrail and call-log logic | `python scripts/dev.py test bot` | nothing |
 | Dashboard helpers, structure and policy | `python scripts/dev.py test dashboard` | Node 22+ |
+| Website widget | `python scripts/dev.py test widget` | Node 22+ |
 | Behavioural evals (scripted conversations in text mode) | `cd bot && uv run pipecat eval run evals/receptionist.yaml -v --logs-dir ../logs/evals` | bot running, n8n up, Groq key |
 
 The evals drive the real bot, tools and database. Remove test rows afterwards with

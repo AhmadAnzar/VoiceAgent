@@ -69,3 +69,7 @@ jobs:
       - name: Dashboard tests
         working-directory: dashboard
         run: node --test "tests/*.test.mjs"
+
+      - name: Widget tests
+        working-directory: widget
+        run: node --test "tests/*.test.js"

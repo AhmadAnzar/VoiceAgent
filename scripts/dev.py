@@ -1,7 +1,7 @@
 """One entry point for the everyday commands, so nobody has to remember folders and flags.
 
     python scripts/dev.py            list the commands
-    python scripts/dev.py test       every test suite (bot, database + n8n + api, dashboard)
+    python scripts/dev.py test       every test suite (bot, database + n8n + api, dashboard, widget)
     python scripts/dev.py check      lint, types and tests: what CI runs
 
 Standard library only; works on Windows, macOS and Linux.
@@ -52,6 +52,9 @@ def cmd_test(a):
         codes.append(run(["uv", "run", "pytest", "-q"], BOT))
     if a.only in (None, "tests"):
         codes.append(run(UV_TESTS + ["../tests", "-q"], BOT))
+    if a.only in (None, "widget"):
+        files = sorted(str(f.relative_to(ROOT / "widget")) for f in (ROOT / "widget" / "tests").glob("*.test.js"))
+        codes.append(run(["node", "--test", *files], ROOT / "widget"))
     if a.only in (None, "dashboard"):
         files = sorted(str(f.relative_to(ROOT / "dashboard")) for f in (ROOT / "dashboard" / "tests").glob("*.test.mjs"))
         codes.append(run(["node", "--test", *files], ROOT / "dashboard"))
@@ -80,7 +83,7 @@ def main() -> int:
     p.add_argument("--status", action="store_true", help="show applied and pending, change nothing")
     p.set_defaults(fn=cmd_migrate)
     p = sub.add_parser("test", help="run the test suites")
-    p.add_argument("only", nargs="?", choices=["bot", "tests", "dashboard"], help="run just one suite")
+    p.add_argument("only", nargs="?", choices=["bot", "tests", "dashboard", "widget"], help="run just one suite")
     p.set_defaults(fn=cmd_test)
     p = sub.add_parser("dashboard", help="serve the dashboard")
     p.add_argument("--port", type=int, default=8080)

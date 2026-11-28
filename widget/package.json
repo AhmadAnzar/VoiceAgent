@@ -1,0 +1,10 @@
+{
+  "name": "clinic-widget",
+  "private": true,
+  "type": "commonjs",
+  "description": "Embeddable Talk-to-us button for a clinic website. One classic script, no dependencies.",
+  "scripts": {
+    "demo": "python -m http.server 8082",
+    "test": "node --test \"tests/*.test.js\""
+  }
+}
