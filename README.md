@@ -86,22 +86,29 @@ quota, Telegram and the bot server, and tells you what to fix. It never prints a
 
 ## Owner dashboard
 
-A read-only page for the clinic: today's and upcoming appointments, open callback requests, recent
-calls with summary, outcome, latency and a click-to-open transcript, and 7-day stats.
+A read-only page for the clinic, in light or dark: six key numbers for the last 7 days, calls per
+day (with hover and keyboard tooltips and a table view), how calls ended, today's schedule with an
+"up next" marker, the next 7 days, open callback requests, and recent calls whose transcripts open
+as a conversation.
 
 ```bash
 python -m http.server 8080 -d dashboard      # then open http://localhost:8080
 ```
 
-On first load it asks for the API URL (`http://localhost:5678/webhook/dashboard-data`) and the
+On first load it asks for the API address (`http://localhost:5678/webhook/dashboard-data`) and the
 access key (`DASHBOARD_KEY` in `bot/server/.env`, a separate secret from the bot's key). Both are
-kept only in the browser. The data comes from the n8n "Dashboard API" workflow, which returns one
-JSON snapshot built by the tested `dashboard_snapshot()` SQL function. The page is a single static
-file, so it can be hosted anywhere; it holds no data and no secrets.
+kept only in the browser. Open `http://localhost:8080/?demo=1` to see it with built-in sample data
+and no backend at all.
 
-All patient and caller text is inserted as plain text, never HTML, so a hostile caller cannot
-inject anything into the page. For screenshots, `db/demo_data.sql` loads clearly fake data (and
-`db/demo_data_remove.sql` removes it); keep it out of the database when measuring real calls.
+The data comes from the n8n "Dashboard API" workflow, which returns one JSON snapshot built by the
+tested `dashboard_snapshot()` SQL function. The page is a single static file with no libraries, so
+it can be hosted anywhere; it holds no data and no secrets.
+
+Built to fail safely: all patient and caller text is inserted as plain text, never HTML, so a
+hostile caller cannot inject anything; each card renders independently, so one malformed record
+cannot blank the page; and it shows clear states for a wrong key, an unreachable server and a
+slow one. `db/demo_data.sql` loads clearly fake rows into the database if you need them for a
+screenshot (`db/demo_data_remove.sql` removes them); keep them out when measuring real calls.
 
 ## Tests
 
