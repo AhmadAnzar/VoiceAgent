@@ -33,6 +33,7 @@ def cmd_migrate(a):  return run([sys.executable, "db/migrate.py"] + (["--status"
 def cmd_preflight(_): return run(["uv", "run", "python", "../scripts/preflight.py"], BOT)
 def cmd_lint(_):     return all_ok(run(["uv", "run", "ruff", "check", "."], BOT), run(["uv", "run", "ruff", "format", "--check", "."], BOT))
 def cmd_types(_):    return run(["uv", "run", "pyright"], BOT)
+def cmd_backup(a):  return run([sys.executable, "scripts/backup.py"] + (["--verify"] if a.verify else []))
 def cmd_docs(_):     return run([sys.executable, "n8n/generators/tools_reference.py"])
 
 
@@ -79,6 +80,9 @@ def main() -> int:
         ("docs", cmd_docs, "regenerate docs/agent-tools.md"),
     ]:
         sub.add_parser(name, help=help_).set_defaults(fn=fn)
+    p = sub.add_parser("backup", help="dump the database to logs/backups, keep the newest 7")
+    p.add_argument("--verify", action="store_true", help="also restore it into a scratch database and compare")
+    p.set_defaults(fn=cmd_backup)
     p = sub.add_parser("migrate", help="apply database migrations")
     p.add_argument("--status", action="store_true", help="show applied and pending, change nothing")
     p.set_defaults(fn=cmd_migrate)

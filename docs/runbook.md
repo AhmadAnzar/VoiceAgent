@@ -67,11 +67,19 @@ Groq, Sarvam and Telegram keys: update `bot/.env` or the n8n credential and rest
 **Back up.** The data is one Postgres database:
 
 ```bash
-docker exec infra-postgres-1 pg_dump -U clinic clinic > logs/clinic-backup.sql
+python scripts/dev.py backup --verify     # dumps to logs/backups, keeps the newest 7, proves the dump restores
 ```
 
-Restore into an empty database with `psql`, then run `python db/migrate.py --status` to confirm it matches.
-Back up the n8n volume too if you rely on credentials stored in n8n.
+`--verify` restores the new dump into a scratch database, compares every table with the live one and drops
+the scratch database again. Dumps hold patient data: keep them private. Restore into an empty database
+with `psql`, then run `python db/migrate.py --status` to confirm it matches. Back up the n8n volume too if you
+rely on credentials stored in n8n. Nothing runs this automatically yet: schedule `dev.py backup` with Windows
+Task Scheduler (or cron) if you want it daily.
+
+**Data retention.** The weekly **Data Retention** workflow runs `purge_old_data()`: call transcripts and done
+callbacks are deleted after 90 days, appointment names and phone numbers are anonymised after a year, stale
+Telegram links are removed ([decision record](adr/0008-data-retention.md)). To change the periods, call it
+with other numbers or edit the query in the workflow. Old backups still contain old data, so prune them.
 
 **Remove the sample data.** `db/demo/demo_data_remove.sql` deletes only what `demo_data.sql` created.
 
