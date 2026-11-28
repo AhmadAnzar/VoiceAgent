@@ -33,11 +33,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Load schema, seed data and triggers
+      - name: Apply database migrations
         run: |
-          for f in db/0*.sql; do
-            psql -h localhost -U clinic -d clinic -v ON_ERROR_STOP=1 -f "$f"
-          done
+          uv run --with "psycopg[binary]" python db/migrate.py
+          echo "--- a second run must change nothing:"
+          uv run --with "psycopg[binary]" python db/migrate.py | tee second_run.txt
+          grep -q "database is up to date" second_run.txt
 
       - name: Install bot dependencies
         working-directory: bot/server
