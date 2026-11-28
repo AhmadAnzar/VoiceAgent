@@ -10,6 +10,7 @@ Exported as JSON so they are versioned with the code. The compose file mounts th
 | `post_call_log.json` | Post-call Log: summary + `calls` row | `POST /webhook/call-log` |
 | `clinic_alerts.json` | Clinic Alerts: Telegram messages for bookings, cancellations, callbacks, emergencies | Postgres `LISTEN clinic_events` |
 | `dashboard_api.json` | Dashboard API: key-protected JSON snapshot for the owner dashboard | `GET /webhook/dashboard-data` |
+| `nightly_digest.json` | Nightly Digest: daily summary to the owner on Telegram | 9 PM India time, or `POST /webhook/send-digest` |
 | `docs_sync.json` | Google Docs Sync: keeps the knowledge base up to date | every 15 min, or `POST /webhook/sync-docs` |
 
 ## First-time import
@@ -21,10 +22,10 @@ Exported as JSON so they are versioned with the code. The compose file mounts th
 ```bash
 docker cp creds.json infra-n8n-1:/tmp/creds.json
 docker exec infra-n8n-1 n8n import:credentials --input=/tmp/creds.json
-for w in clinic_tools doc_ingestion post_call_log clinic_alerts docs_sync dashboard_api; do
+for w in clinic_tools doc_ingestion post_call_log clinic_alerts docs_sync dashboard_api nightly_digest; do
   docker exec infra-n8n-1 n8n import:workflow --input=/workflows/$w.json
 done
-for id in clinic-mcp-tools clinic-doc-ingestion clinic-call-log clinic-alerts clinic-docs-sync clinic-dashboard-api; do
+for id in clinic-mcp-tools clinic-doc-ingestion clinic-call-log clinic-alerts clinic-docs-sync clinic-dashboard-api clinic-nightly-digest; do
   docker exec infra-n8n-1 n8n publish:workflow --id=$id
 done
 docker restart infra-n8n-1

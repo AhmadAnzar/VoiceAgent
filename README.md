@@ -29,7 +29,8 @@ Pipecat bot (bot/server)
 
 PDF upload --> n8n "Clinic Docs Ingestion" --> split -> embed -> pgvector
 Google Docs (link-shared) --> n8n "Google Docs Sync" (every 15 min, only if changed) --> same index
-DB triggers --> n8n "Clinic Alerts" --> Telegram (bookings, cancellations, callbacks, emergencies)
+DB triggers --> n8n "Clinic Alerts" --> Telegram (bookings, moves, cancellations, callbacks, emergencies)
+Schedule (9 PM) --> n8n "Nightly Digest" --> owner_digest() --> Telegram
 ```
 
 - The LLM never touches the database. It can only call the n8n tools, and the booking rules live
