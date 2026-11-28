@@ -1,6 +1,6 @@
 -- OPTIONAL demo data so the dashboard has something to show (screenshots, the Loom).
 -- All names and numbers are synthetic and clearly fake. Rows are tagged so they can be removed:
---   docker exec -i infra-postgres-1 psql -U clinic -d clinic < db/demo_data_remove.sql
+--   docker exec -i infra-postgres-1 psql -U clinic -d clinic < db/demo/demo_data_remove.sql
 -- The Telegram alert triggers are switched off while this loads, so the clinic chat is not spammed.
 BEGIN;
 ALTER TABLE appointments DISABLE TRIGGER appointments_notify;

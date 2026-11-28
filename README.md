@@ -109,8 +109,8 @@ it can be hosted anywhere; it holds no data and no secrets.
 Built to fail safely: all patient and caller text is inserted as plain text, never HTML, so a
 hostile caller cannot inject anything; each card renders independently, so one malformed record
 cannot blank the page; and it shows clear states for a wrong key, an unreachable server and a
-slow one. `db/demo_data.sql` loads clearly fake rows into the database if you need them for a
-screenshot (`db/demo_data_remove.sql` removes them); keep them out when measuring real calls.
+slow one. `db/demo/demo_data.sql` loads clearly fake rows into the database if you need them for a
+screenshot (`db/demo/demo_data_remove.sql` removes them); keep them out when measuring real calls.
 
 ## Tests
 
