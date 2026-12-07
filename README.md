@@ -52,6 +52,11 @@ flowchart LR
     dash[Owner dashboard<br/>dashboard/] -- bearer key --> api
 ```
 
+The bot's tools are a single n8n workflow with an MCP server node. Each tool is a node wired into it, so
+adding a skill means adding a node:
+
+![The Clinic MCP Tools workflow in n8n: one MCP server node connected to nine tools, including find_slots, book_appointment, search_clinic_docs and get_reminder_code](docs/img/n8n-clinic-mcp-tools.jpg)
+
 Design choices worth knowing (each has a short decision record in [`docs/adr/`](docs/adr/)):
 
 - **Tools are n8n workflows exposed over MCP.** Adding a workflow in n8n's editor gives the bot a new skill
