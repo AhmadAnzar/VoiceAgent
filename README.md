@@ -105,7 +105,7 @@ python scripts/dev.py preflight
 
 ## Tests
 
-About 270 automated tests run in CI against a real Postgres: database rules (booking, admin actions, input
+About 470 automated tests (`python scripts/dev.py check`) run in CI against a real Postgres: database rules (booking, admin actions, input
 validation, migrations, retention, reminders), n8n workflow invariants (every workflow is well formed,
 authenticated and free of secrets), the OpenAPI spec and tool reference (checked for drift), the emergency
 guardrail, call logging, the dashboard and the widget.
