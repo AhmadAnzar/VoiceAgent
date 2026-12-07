@@ -6,15 +6,15 @@ const test = require("node:test");
 const { clientUrl, micAllowed } = require("../widget.js");
 const source = readFileSync(path.join(__dirname, "..", "widget.js"), "utf8");
 
-test("the client address is the bot address plus /client/", () => {
-  assert.equal(clientUrl("http://localhost:7860"), "http://localhost:7860/client/");
-  assert.equal(clientUrl("https://bot.example.com/"), "https://bot.example.com/client/");
-  assert.equal(clientUrl("https://example.com/voice"), "https://example.com/voice/client/");
+test("the panel opens the bot's call page: the bot address plus /call/", () => {
+  assert.equal(clientUrl("http://localhost:7860"), "http://localhost:7860/call/");
+  assert.equal(clientUrl("https://bot.example.com/"), "https://bot.example.com/call/");
+  assert.equal(clientUrl("https://example.com/voice"), "https://example.com/voice/call/");
 });
 
 test("with no address configured the local bot is used", () => {
-  assert.equal(clientUrl(undefined), "http://localhost:7860/client/");
-  assert.equal(clientUrl(""), "http://localhost:7860/client/");
+  assert.equal(clientUrl(undefined), "http://localhost:7860/call/");
+  assert.equal(clientUrl(""), "http://localhost:7860/call/");
 });
 
 test("addresses that are not http or https are refused", () => {

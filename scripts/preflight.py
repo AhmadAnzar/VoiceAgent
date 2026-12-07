@@ -117,8 +117,8 @@ async def main() -> int:
 
         # --- the bot itself ------------------------------------------------------------------
         try:
-            r = await http.get("http://localhost:7860/client/")
-            record("PASS" if r.status_code == 200 else "WARN", "bot server", "http://localhost:7860/client/")
+            r = await http.get("http://127.0.0.1:7860/call/")
+            record("PASS" if r.status_code == 200 else "WARN", "bot server and call page", "http://localhost:7860/")
         except Exception:
             record("WARN", "bot server not running", "start it: cd bot && uv run bot.py")
 

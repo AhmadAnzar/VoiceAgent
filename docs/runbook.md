@@ -16,7 +16,8 @@ cd bot && uv run python ../scripts/telegram_poller.py                         # 
 
 | What | Address |
 |---|---|
-| Talk to the bot | http://localhost:7860/client/ |
+| Talk to the bot (patient call page) | http://localhost:7860/ (opens `/call/`) |
+| Pipecat's developer client, for debugging | http://localhost:7860/client/ |
 | n8n | http://localhost:5678 |
 | Dashboard | http://localhost:8080 (connect with the dashboard key) |
 | Dashboard with sample data | http://localhost:8080/?demo=1 |

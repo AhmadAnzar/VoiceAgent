@@ -9,7 +9,7 @@
 (function () {
 "use strict";
 
-/** The address of the bot's web client, from the address the site owner configured. */
+/** The address of the bot's patient call page (/call/), from the address the site owner configured. */
 function clientUrl(botUrl) {
   let url;
   try {
@@ -18,7 +18,7 @@ function clientUrl(botUrl) {
     return null;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  return new URL("client/", url.href.endsWith("/") ? url.href : url.href + "/").href;
+  return new URL("call/", url.href.endsWith("/") ? url.href : url.href + "/").href;
 }
 
 /** Whether the page may use a microphone. Browsers allow it only on https or localhost. */

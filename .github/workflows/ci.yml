@@ -76,3 +76,7 @@ jobs:
       - name: Widget tests
         working-directory: widget
         run: node --test "tests/*.test.js"
+
+      - name: Call page tests
+        working-directory: bot/web
+        run: node --test "tests/*.test.mjs"
