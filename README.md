@@ -23,6 +23,20 @@ tried on a live call.
   to book, cancel, block time and answer questions), Telegram alerts, and a nightly digest.
 - **Experimental extras**: Hindi and Kannada switching mid-call, and opt-in Telegram appointment reminders.
 
+### The call page
+
+Patients land on a purpose-built call screen, not a developer tool: one button to start, an orb that shows
+whether the assistant is listening, thinking or speaking, live captions, mute and end buttons, and plain
+messages when something goes wrong (microphone blocked, daily call limit reached, connection lost). The
+emergency number, "this is an AI" and "calls may be recorded" notes are always on screen. It works from a
+phone to the narrow panel the website widget opens, in light or dark, and respects reduced-motion settings.
+
+![The call page on a phone, before a call and during one: an orb showing the assistant speaking, live captions, mute and end buttons, and the emergency and AI notices at the bottom](docs/img/call-page.png)
+
+It is static files in [`bot/web/call/`](bot/web/call/) with no build step, no libraries and a strict Content
+Security Policy, talking to the bot over WebRTC with the same endpoint Pipecat's own client uses (which stays
+available at `/client/` for debugging). Everything a caller says or hears is shown as plain text, never HTML.
+
 ## How it works
 
 ```mermaid
@@ -88,7 +102,7 @@ python db/migrate.py                    # builds the schema; the database starts
 cd bot
 cp .env.example .env                    # add GROQ_API_KEY, GROQ_MODEL, N8N_MCP_TOKEN, ...
 uv sync
-uv run bot.py                           # open http://localhost:7860/client/
+uv run bot.py                           # open http://localhost:7860/ (the call page)
 ```
 
 Load the sample knowledge base:
@@ -110,7 +124,7 @@ python scripts/dev.py preflight
 
 ## Tests
 
-About 470 automated tests (`python scripts/dev.py check`) run in CI against a real Postgres: database rules (booking, admin actions, input
+About 500 automated tests (`python scripts/dev.py check`) run in CI against a real Postgres: database rules (booking, admin actions, input
 validation, migrations, retention, reminders), n8n workflow invariants (every workflow is well formed,
 authenticated and free of secrets), the OpenAPI spec and tool reference (checked for drift), the emergency
 guardrail, call logging, the dashboard and the widget.
@@ -122,6 +136,7 @@ guardrail, call logging, the dashboard and the widget.
 | Guardrail and call-log logic | `python scripts/dev.py test bot` | nothing |
 | Dashboard helpers, structure and policy | `python scripts/dev.py test dashboard` | Node 22+ |
 | Website widget | `python scripts/dev.py test widget` | Node 22+ |
+| Patient call page (message parsing, captions, error texts) | `python scripts/dev.py test call` | Node 22+ |
 | Behavioural evals (scripted conversations in text mode) | `cd bot && uv run pipecat eval run evals/receptionist.yaml -v --logs-dir ../logs/evals` | bot running, n8n up, Groq key |
 
 The evals drive the real bot, tools and database; remove their test rows afterwards with
@@ -187,7 +202,7 @@ Switch stacks in `bot/.env`, or for one run with shell variables (shell variable
 ## Project structure
 
 ```
-bot/         the voice bot: src/voiceagent/ (session, providers, tools, guardrails, call log), tests/, evals/
+bot/         the voice bot: src/voiceagent/ (session, providers, tools, guardrails, call log), web/call/ (the patient call page), tests/, evals/
 n8n/         workflows/ (importable), generators/ (scripts that write workflows and docs), credentials template
 db/          migrations/ (ordered, checksummed), demo/ (optional sample data), migrate.py
 dashboard/   static owner page: index.html, css/, js/ modules, tests/
@@ -300,8 +315,8 @@ page. Add one line to the site, pointing at wherever the bot runs:
 
 Try it locally: start the bot, run `python -m http.server 8082 -d widget` and open
 http://localhost:8082/demo.html. Limits to know about: browsers only allow the microphone on https
-(or localhost), so a real site needs the bot behind https, which is not set up here; and the panel shows
-Pipecat's developer client, not a polished patient screen. The widget holds no keys or data.
+(or localhost), so a real site needs the bot behind https, which is not set up here. The panel shows the
+bot's patient [call page](#the-call-page), which is built to fit it. The widget holds no keys or data.
 
 </details>
 
