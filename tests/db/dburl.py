@@ -18,4 +18,6 @@ def password() -> str:
 
 def database_url() -> str:
     """$DATABASE_URL (CI), otherwise the local dev database on host port 5433."""
-    return os.getenv("DATABASE_URL") or f"postgresql://clinic:{password()}@localhost:5433/clinic"
+    # 127.0.0.1, not localhost: the container port is IPv4 only, and on Windows "localhost" waits
+    # for an IPv6 attempt to time out on every connection, which makes the suite crawl.
+    return os.getenv("DATABASE_URL") or f"postgresql://clinic:{password()}@127.0.0.1:5433/clinic"

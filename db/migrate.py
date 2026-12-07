@@ -14,7 +14,7 @@ Applied files are recorded in the schema_migrations table with a checksum. Editi
 file after it was applied is refused: write a new migration instead.
 
 The connection comes from --url, then $DATABASE_URL, then (local development only) the password
-in infra/.env on localhost:5433.
+in infra/.env on 127.0.0.1:5433.
 """
 
 import argparse
@@ -38,7 +38,9 @@ def default_url() -> str:
     if env_file.exists():
         m = re.search(r"^POSTGRES_PASSWORD=(\S+)", env_file.read_text(), re.M)
         if m:
-            return f"postgresql://clinic:{m.group(1)}@localhost:5433/clinic"
+            # 127.0.0.1, not localhost: the container port is bound to IPv4 only, and on Windows
+            # "localhost" tries IPv6 first and waits for it to time out on every connection.
+            return f"postgresql://clinic:{m.group(1)}@127.0.0.1:5433/clinic"
     raise SystemExit("No database connection: pass --url or set DATABASE_URL.")
 
 

@@ -21,7 +21,7 @@ cd bot && uv run python ../scripts/telegram_poller.py                         # 
 | Dashboard | http://localhost:8080 (connect with the dashboard key) |
 | Dashboard with sample data | http://localhost:8080/?demo=1 |
 | API reference | `python -m http.server 8081 -d docs/api`, then http://localhost:8081 |
-| Postgres | `localhost:5433` (not 5432) |
+| Postgres | `127.0.0.1:5433` (not 5432; use the IP, because on Windows `localhost` tries IPv6 first and stalls) |
 
 Everything listens on localhost only. Logs go to `logs/`, never the project root.
 
