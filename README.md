@@ -55,7 +55,7 @@ flowchart LR
 The bot's tools are a single n8n workflow with an MCP server node. Each tool is a node wired into it, so
 adding a skill means adding a node:
 
-![The Clinic MCP Tools workflow in n8n: one MCP server node connected to nine tools, including find_slots, book_appointment, search_clinic_docs and get_reminder_code](docs/img/n8n-clinic-mcp-tools.jpg)
+![The Clinic MCP Tools workflow in n8n: one MCP server node connected to nine tools, including find_slots, book_appointment, search_clinic_docs and get_reminder_code](docs/img/n8n-clinic-mcp-tools.png)
 
 Design choices worth knowing (each has a short decision record in [`docs/adr/`](docs/adr/)):
 
