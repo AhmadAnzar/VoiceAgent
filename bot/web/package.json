@@ -1,0 +1,9 @@
+{
+  "name": "clinic-call-page",
+  "private": true,
+  "type": "module",
+  "description": "The patient call page: a static page built from ES modules, with no build step and no dependencies.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

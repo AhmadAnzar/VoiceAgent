@@ -99,7 +99,7 @@ def test_the_right_cookie_gets_through(gate):
 
 def test_entering_with_the_right_code_sets_a_cookie_that_works(gate):
     status, headers = call(gate, enter(CODE))
-    assert status == 303 and headers[b"location"] == b"/client/"
+    assert status == 303 and headers[b"location"] == b"/call/"
     cookie = headers[b"set-cookie"].decode()
     assert "HttpOnly" in cookie and "SameSite=Lax" in cookie and CODE not in cookie
     assert call(gate, scope(headers=[("cookie", cookie.split(";")[0])]))[0] == 200

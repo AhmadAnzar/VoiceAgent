@@ -152,7 +152,7 @@ class AccessGate:
                 "type": "http.response.start",
                 "status": 303,
                 "headers": [
-                    (b"location", b"/client/"),
+                    (b"location", b"/call/"),
                     (b"set-cookie", cookie.encode()),
                     (b"cache-control", b"no-store"),
                 ],
