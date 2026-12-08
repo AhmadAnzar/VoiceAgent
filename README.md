@@ -215,7 +215,7 @@ docs/        architecture, decision records (adr/), API reference (api/), tool r
 
 More: [architecture](docs/architecture.md) · [decisions](docs/adr/) · [runbook](docs/runbook.md) ·
 [agent tools](docs/agent-tools.md) · API reference (`python -m http.server 8081 -d docs/api`, open
-http://localhost:8081, or read [`docs/api/openapi.yaml`](docs/api/openapi.yaml)) · [`PLAN.md`](PLAN.md) for the build plan.
+http://localhost:8081, or read [`docs/api/openapi.yaml`](docs/api/openapi.yaml)).
 
 ## License
 
