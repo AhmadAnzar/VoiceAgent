@@ -6,3 +6,7 @@ recordings/
 eval-runs/
 dashboard/test_fixture.json
 __pycache__/
+
+# Instructions for AI coding tools (generic Pipecat guidance): kept locally, not part of the project.
+bot/AGENTS.md
+bot/CLAUDE.md
